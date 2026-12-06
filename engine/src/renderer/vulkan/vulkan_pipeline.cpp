@@ -3,7 +3,6 @@
 
 #include "core/logger.h"
 
-#include "math/math_types.h"
 
 b8 vulkan_graphics_pipeline_create(
     vulkan_context* context,

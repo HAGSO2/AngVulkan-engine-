@@ -1,12 +1,11 @@
-#include "math/math_types.h"
 #include "kmath.h"
 
 // ------------------------------------------
 #pragma region Vector 2
 // ------------------------------------------
 
-KINLINE f32 vec2::length_squared(){return x*x+y*y;}
-KINLINE f32 vec2::lenght(){return ksqrt(length_squared());}
+KINLINE f32 vec2::length_squared() { return x * x + y * y; }
+KINLINE f32 vec2::lenght() { return ksqrt(length_squared()); }
 
 KINLINE void vec2::normalize() {
     f32 lenght = ksqrt(length_squared());
@@ -14,52 +13,54 @@ KINLINE void vec2::normalize() {
     y /= lenght;
 }
 
+KINLINE f32 vec2::distance(vec2 b) {
+    return subs(*this, b).lenght();
+}
+
 KINLINE const b8 vec2::compare(vec2 b, f32 tolerance) {
-    if(kabs(x - b.x) > tolerance)
+    if (kabs(x - b.x) > tolerance)
         return FALSE;
-    if(kabs(y - b.y) > tolerance)
+    if (kabs(y - b.y) > tolerance)
         return FALSE;
     return TRUE;
 }
 
-KINLINE f32 vec2::distance(vec2 b) {
-    return subs(*this,b).lenght();
-}
-
+// ------------------------------------------
 #pragma endregion
+// ------------------------------------------
 
 // ------------------------------------------
 #pragma region Vector 3
 // ------------------------------------------
 
-KINLINE f32 vec3::length_squared(){return x*x+y*y+z*z;}
-KINLINE f32 vec3::lenght(){return ksqrt(length_squared());}
+KINLINE f32 vec3::length_squared() { return x * x + y * y + z * z; }
+KINLINE f32 vec3::lenght() { return ksqrt(length_squared()); }
 
-KINLINE void vec3::normalize() {
+void vec3::normalize() {
     f32 lenght = ksqrt(length_squared());
     x /= lenght;
     y /= lenght;
     z /= lenght;
 }
 
-KINLINE f32 vec3::dot(vec3 b){
+KINLINE f32 vec3::dot(vec3 b) {
     f32 p = 0;
     p += x * b.x;
     p += y * b.y;
     p += z * b.z;
     return p;
 }
-KINLINE vec3 vec3::cross(vec3 a, vec3 b){
+KINLINE vec3 vec3::cross(vec3 a, vec3 b) {
     return vec3{
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
         a.x * b.y - a.y * b.x};
 }
 
-KINLINE const b8 vec3::compare(vec3 b, f32 tolerance) {
-    if(kabs(x - b.x) > tolerance)
+const b8 vec3::compare(vec3 b, f32 tolerance) {
+    if (kabs(x - b.x) > tolerance)
         return FALSE;
-    if(kabs(y - b.y) > tolerance)
+    if (kabs(y - b.y) > tolerance)
         return FALSE;
     if (kabs(z - b.z) > tolerance)
         return FALSE;
@@ -67,16 +68,24 @@ KINLINE const b8 vec3::compare(vec3 b, f32 tolerance) {
 }
 
 KINLINE f32 vec3::distance(vec3 b) {
-    return subs(*this,b).lenght();
+    return subs(*this, b).lenght();
 }
 
+// ------------------------------------------
 #pragma endregion
+// ------------------------------------------
 
 // ------------------------------------------
 #pragma region Vector 4
 // ------------------------------------------
 
-
+void vec4::normalize() {
+    f32 lenght = ksqrt(length_squared());
+    x /= lenght;
+    y /= lenght;
+    z /= lenght;
+    w /= lenght;
+}
 
 KSINLINE f32 vec4_dot_f32(
     f32 a0, f32 a1, f32 a2, f32 a3,
@@ -91,23 +100,25 @@ KSINLINE f32 vec4_dot_f32(
 }
 
 KINLINE const b8 vec4::compare(vec4 b, f32 tolerance) {
-    if(kabs(w - b.w) > tolerance)
+    if (kabs(w - b.w) > tolerance)
         return FALSE;
-    if(kabs(x - b.x) > tolerance)
+    if (kabs(x - b.x) > tolerance)
         return FALSE;
-    if(kabs(y - b.y) > tolerance)
+    if (kabs(y - b.y) > tolerance)
         return FALSE;
     if (kabs(z - b.z) > tolerance)
         return FALSE;
-    
+
     return TRUE;
 }
 
 KINLINE f32 vec4::distance(vec4 b) {
-    return subs(*this,b).lenght();
+    return subs(*this, b).lenght();
 }
 
+// ------------------------------------------
 #pragma endregion
+// ------------------------------------------
 
 // ------------------------------------------
 #pragma region Matrix 4
@@ -167,7 +178,7 @@ KINLINE vec3 mat4::right() {
     return right;
 }
 
-KINLINE mat4 mat4::multiply(mat4 matrix_0, mat4 matrix_1) {
+mat4 mat4::multiply(mat4 matrix_0, mat4 matrix_1) {
     mat4 out_matrix = identity();
 
     const f32* m1_ptr = matrix_0.data;
@@ -205,7 +216,6 @@ KINLINE mat4 mat4::orthographic(f32 left, f32 right, f32 bottom, f32 top, f32 ne
     return out_matrix;
 }
 
-
 KINLINE mat4 mat4::look_at(vec3 position, vec3 target, vec3 up) {
     mat4 out_matrix;
     vec3 z_axis;
@@ -214,7 +224,7 @@ KINLINE mat4 mat4::look_at(vec3 position, vec3 target, vec3 up) {
     z_axis.z = target.z - position.z;
 
     z_axis.normalize();
-    vec3 x_axis = vec3::cross(z_axis,vec3::up());
+    vec3 x_axis = vec3::cross(z_axis, vec3::up());
     x_axis.normalize();
     vec3 y_axis = vec3::cross(x_axis, z_axis);
 
@@ -260,7 +270,7 @@ KINLINE mat4 mat4::transposed() {
 }
 
 // KINLINE mat4 mat4::translation(vec3 position) {
-    
+
 // }
 
 KINLINE mat4 mat4::scale(vec3 scale) {
@@ -308,7 +318,7 @@ KINLINE mat4 mat4::euler_z(f32 angle_radians) {
     return out_matrix;
 }
 
-KINLINE mat4 mat4::euler_xyz(f32 x_radians, f32 y_radians, f32 z_radians) {
+mat4 mat4::euler_xyz(f32 x_radians, f32 y_radians, f32 z_radians) {
     mat4 rx = mat4::euler_x(x_radians);
     mat4 ry = mat4::euler_y(y_radians);
     mat4 rz = mat4::euler_z(z_radians);
@@ -317,14 +327,16 @@ KINLINE mat4 mat4::euler_xyz(f32 x_radians, f32 y_radians, f32 z_radians) {
     return out_matrix;
 }
 
+// ------------------------------------------
 #pragma endregion
+// ------------------------------------------
 
 // ------------------------------------------
 #pragma region Quaternion
 // ------------------------------------------
 
 // KINLINE quat quat::mult(quat q_0, quat q_1) {
-    
+
 // }
 
 KINLINE f32 quat::dot(quat q_1) {
@@ -412,7 +424,7 @@ KINLINE mat4 quat_to_mat4(quat q) {
     return out_matrix;
 }
 
-KSINLINE mat4 to_mat4(quat q){
+KSINLINE mat4 to_mat4(quat q) {
     mat4 out_matrix = mat4::identity();
 
     // https://stackoverflow.com/questions/1556260/convert-quaternion-rotation-to-rotation-matrix

@@ -4,7 +4,7 @@
 
 #include "core/application.h"
 #include "config/renderer_options.h"
-#include "math/math_types.h"
+#include "math/kmath.h"
 #include "resources/resource_types.h"
 
 typedef enum renderer_backend_type {

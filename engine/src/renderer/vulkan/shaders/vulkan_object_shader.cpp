@@ -1,7 +1,6 @@
 #include "vulkan_object_shader.h"
 
 #include "core/logger.h"
-#include "math/math_types.h"
 
 #include "renderer/vulkan/vulkan_shader_utils.h"
 #include "renderer/vulkan/vulkan_pipeline.h"

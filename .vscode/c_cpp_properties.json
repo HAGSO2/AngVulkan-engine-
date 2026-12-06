@@ -31,7 +31,7 @@
                 "KEXPORT"
             ],
             "windowsSdkVersion": "10.0.18362.0",
-            "compilerPath": "/usr/bin/clang++",
+            "compilerPath": "clang++",
             "cStandard": "c17",
             "cppStandard": "c++17",
             "intelliSenseMode": "clang-x64"

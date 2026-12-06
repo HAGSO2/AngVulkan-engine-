@@ -4,7 +4,6 @@
 
 #include "core/logger.h"
 #include "math/kmath.h"
-#include "math/math_types.h"
 
 typedef struct renderer_system_state {
     renderer_backend backend;

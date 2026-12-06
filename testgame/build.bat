@@ -14,7 +14,7 @@ SET assembly=testgame
 SET compilerFlags=-g 
 REM -Wall -Werror
 SET includeFlags=-Isrc -I../engine/src/
-SET linkerFlags=-L../bin/ -lengine.lib
+SET linkerFlags=-L../bin/ -lengine
 SET defines=-D_DEBUG -DKIMPORT
 
 ECHO "Building %assembly%%..."

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "math/math_types.h"
+
 
 typedef struct texture {
     u32 id;

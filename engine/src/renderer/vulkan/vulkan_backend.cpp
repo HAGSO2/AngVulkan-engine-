@@ -14,10 +14,8 @@
 #include "vulkan_image.h"
 
 #include "core/logger.h"
-#include "kmemory.h"
+#include "core/kmemory.h"
 #include "core/Astring.h"
-
-#include "math/math_types.h"
 
 #include "platform/platform.h"
 
