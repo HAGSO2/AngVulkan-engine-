@@ -2,7 +2,6 @@
 
 #include <string.h>
 #include <stdio.h>
-#include <stdarg.h>
 
 u64 string_length(const char* str) {
     return strlen(str);

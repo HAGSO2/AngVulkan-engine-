@@ -1,5 +1,5 @@
 #pragma once
-
+#include <stdarg.h>
 #include "defines.h"
 
 // Returns the length of the given string.
@@ -21,4 +21,4 @@ KAPI i32 string_format(char* dest, const char* format, ...);
  * @param va_list The variadic argument list.
  * @returns The size of the data written.
  */
-KAPI i32 string_format_v(char* dest, const char* format, void* va_list);
+KAPI i32 string_format_v(char* dest, const char* format, va_list va_list);

@@ -55,8 +55,8 @@ void log_output(log_level level, const char* message, ...) {
 
     // Technically imposes a 32k character limit on a single log entry, but...
     // DON'T DO THAT!
-    const i32 msg_length = 32000;
-    char out_message[msg_length];
+    char formatted[32000];
+    char out_message[32000];
 
     // Format original message.
     // NOTE: Oddly enough, MS's headers override the GCC/Clang va_list type with a "typedef char* va_list" in some
@@ -64,10 +64,11 @@ void log_output(log_level level, const char* message, ...) {
     // which is the type GCC/Clang's va_start expects.
     __builtin_va_list arg_ptr;
     va_start(arg_ptr, message);
-    string_format(out_message, message, arg_ptr);
+    //TODO:Check
+    string_format_v(formatted, message, arg_ptr);
     va_end(arg_ptr);
 
-    string_format(out_message, "%s%s\n", level_strings[level], out_message);
+    string_format(out_message, "%s%s\n", level_strings[level], formatted);
 
     // Platform-specific output.
     if (is_error) {
