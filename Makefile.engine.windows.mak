@@ -5,6 +5,7 @@ OBJ_DIR := obj
 ASSEMBLY := engine
 EXTENSION := .dll
 CXX := clang++
+SHELL := cmd.exe
 COMPILER_FLAGS := -std=c++17 -g -MD -Werror=vla# -fdeclspec -fPIC
 INCLUDE_FLAGS := -Iengine\src -I$(VULKAN_SDK)\include
 LINKER_FLAGS := -g -shared -luser32 -lvulkan-1 -L$(VULKAN_SDK)\Lib -L$(OBJ_DIR)\engine

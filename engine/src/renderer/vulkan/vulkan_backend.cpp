@@ -61,6 +61,8 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
     // Function pointers
     context.find_memory_index = find_memory_index;
 
+    context.allocator = 0;
+
     // Application size
     application_get_framebuffer_size(&cached_framebuffer_width, &cached_framebuffer_height);
     context.framebuffer_width = (cached_framebuffer_width != 0) ? cached_framebuffer_width : 800;
@@ -71,7 +73,7 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
     // Setup Vulkan instance.
     VkApplicationInfo app_info = {};
     app_info.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    app_info.apiVersion = VK_API_VERSION_1_2;
+    app_info.apiVersion = VK_API_VERSION_1_3;
     app_info.pApplicationName = application_name;
     app_info.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
     app_info.pEngineName = engine_name;
@@ -139,7 +141,7 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
 
     create_info.enabledLayerCount = required_validation_layer_count;
     create_info.ppEnabledLayerNames = required_validation_layer_names.data();
-
+    
     VK_CHECK(vkCreateInstance(&create_info, context.allocator, &context.instance));
     KINFO("Vulkan Instance created.");
 

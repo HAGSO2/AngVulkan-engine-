@@ -193,7 +193,7 @@ void platform_sleep(u64 ms) {
 }
 
 void platform_get_required_extension_names(vector<const char*> &names_darray) {
-    names_darray.push_back("VK_KHR_xcb_surface");
+    names_darray.push_back("VK_KHR_win32_surface");
 }
 
 // Surface creation for Vulkan
