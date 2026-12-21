@@ -112,7 +112,7 @@ b8 vulkan_object_shader_create(vulkan_context* context, vulkan_object_shader* ou
     // Create uniform buffer.
     if (!vulkan_buffer_create(
             context,
-            sizeof(global_uniform_object) * 3,
+            sizeof(global_uniform_object) * context->swapchain.image_count,
             (VkBufferUsageFlagBits)(VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT),
             (VkMemoryPropertyFlagBits)(VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT),
             true,
@@ -122,15 +122,19 @@ b8 vulkan_object_shader_create(vulkan_context* context, vulkan_object_shader* ou
     }
 
     // Allocate global descriptor sets.
-    VkDescriptorSetLayout global_layouts[3] = {
-        out_shader->global_descriptor_set_layout,
-        out_shader->global_descriptor_set_layout,
-        out_shader->global_descriptor_set_layout};
+    // VkDescriptorSetLayout global_layouts[3] = {
+    //     out_shader->global_descriptor_set_layout,
+    //     out_shader->global_descriptor_set_layout,
+    //     out_shader->global_descriptor_set_layout};
+    VkDescriptorSetLayout global_layouts[VULKAN_MAX_SWAPCHAIN_IMAGES];
+    for (u32 i = 0; i < context->swapchain.image_count; ++i) {
+        global_layouts[i] = out_shader->global_descriptor_set_layout;
+    }
 
     VkDescriptorSetAllocateInfo alloc_info = {};
     alloc_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
     alloc_info.descriptorPool = out_shader->global_descriptor_pool;
-    alloc_info.descriptorSetCount = 3;
+    alloc_info.descriptorSetCount = context->swapchain.image_count;
     alloc_info.pSetLayouts = global_layouts;
     VK_CHECK(vkAllocateDescriptorSets(context->device.logical_device, &alloc_info, out_shader->global_descriptor_sets));
 

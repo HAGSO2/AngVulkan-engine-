@@ -138,6 +138,9 @@ typedef struct vulkan_pipeline {
 } vulkan_pipeline;
 
 #define OBJECT_SHADER_STAGE_COUNT 2
+
+#define VULKAN_MAX_SWAPCHAIN_IMAGES 8
+
 typedef struct vulkan_object_shader {
     // vertex, fragment
     vulkan_shader_stage stages[OBJECT_SHADER_STAGE_COUNT];
@@ -146,8 +149,8 @@ typedef struct vulkan_object_shader {
     VkDescriptorSetLayout global_descriptor_set_layout;
 
     // One descriptor set per frame - max 3 for triple-buffering.
-    VkDescriptorSet global_descriptor_sets[3];
-    b8 descriptor_updated[3];
+    VkDescriptorSet global_descriptor_sets[VULKAN_MAX_SWAPCHAIN_IMAGES];
+    b8 descriptor_updated[VULKAN_MAX_SWAPCHAIN_IMAGES];
 
     // Global uniform object.
     global_uniform_object global_ubo;

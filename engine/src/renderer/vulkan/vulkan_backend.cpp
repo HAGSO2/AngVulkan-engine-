@@ -251,6 +251,7 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
     // TODO: end temp code
 
     KINFO("Vulkan renderer initialized successfully.");
+    KDEBUG("Image Count: %d", context.swapchain.image_count);
     return TRUE;
 }
 #pragma endregion
@@ -452,7 +453,7 @@ b8 vulkan_renderer_backend_begin_frame(renderer_backend* backend, f32 delta_time
     // TODO: temporary test code
     vulkan_object_shader_use(&context, &context.object_shader);
 
-    vkCmdBindDescriptorSets(
+    /*vkCmdBindDescriptorSets(
         command_buffer->handle,
         VK_PIPELINE_BIND_POINT_GRAPHICS,
         context.object_shader.pipeline.pipeline_layout,
@@ -460,18 +461,18 @@ b8 vulkan_renderer_backend_begin_frame(renderer_backend* backend, f32 delta_time
         3,  // count
         context.object_shader.global_descriptor_sets,
         0,
-        nullptr);
+        nullptr);*/
 
     // Bind vertex buffer at offset.
-    VkDeviceSize offsets[1] = {0};
-    vkCmdBindVertexBuffers(command_buffer->handle, 0, 1, &context.object_vertex_buffer.handle, (VkDeviceSize*)offsets);
+    //VkDeviceSize offsets[1] = {0};
+    //vkCmdBindVertexBuffers(command_buffer->handle, 0, 1, &context.object_vertex_buffer.handle, (VkDeviceSize*)offsets);
 
     // Bind index buffer at offset.
     // TODO: Primer error
     vkCmdBindIndexBuffer(command_buffer->handle, context.object_index_buffer.handle, 0, VK_INDEX_TYPE_UINT32);
 
     // Issue the draw.
-    vkCmdDrawIndexed(command_buffer->handle, 6, 1, 0, 0, 0);
+    //vkCmdDrawIndexed(command_buffer->handle, 6, 1, 0, 0, 0);
     // TODO: end temporary test code
 
     return TRUE;
@@ -587,6 +588,7 @@ void vulkan_backend_update_object(mat4 model) {
 
     // Issue the draw.
     vkCmdDrawIndexed(command_buffer->handle, 6, 1, 0, 0, 0);
+    
     // TODO: end temporary test code
 }
 
