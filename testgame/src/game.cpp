@@ -38,6 +38,7 @@ b8 input_Example(u16 code, void* sender, void* listener_inst, event_context cont
 b8 game_initialize(game* game_inst){
         KDEBUG("game_initialize() called!");
 
+    game_inst->state = new game_state();
     game_state* state = (game_state*)game_inst->state;
 
     state->camera_position = (vec3){0, 0, 30.0f};
