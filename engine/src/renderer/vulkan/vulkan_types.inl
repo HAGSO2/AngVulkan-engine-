@@ -202,7 +202,7 @@ typedef struct vulkan_context {
     vector<VkSemaphore> image_available_semaphores;
 
     // darray
-    vector<VkSemaphore> queue_complete_semaphores;
+    VkSemaphore queue_complete_semaphores[VULKAN_MAX_SWAPCHAIN_IMAGES];
 
     vector<vulkan_fence> in_flight_fences;
 

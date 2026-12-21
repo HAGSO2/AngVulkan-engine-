@@ -141,7 +141,7 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
 
     create_info.enabledLayerCount = required_validation_layer_count;
     create_info.ppEnabledLayerNames = required_validation_layer_names.data();
-    
+
     VK_CHECK(vkCreateInstance(&create_info, context.allocator, &context.instance));
     KINFO("Vulkan Instance created.");
 
@@ -158,7 +158,6 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
         KERROR("Failed to create device!");
         return FALSE;
     }
-
     // Swapchain
     vulkan_swapchain_create(
         &context,
@@ -185,14 +184,19 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
 
     // Sync objects
     context.image_available_semaphores = vector<VkSemaphore>(context.swapchain.max_frames_in_flight);
-    context.queue_complete_semaphores = vector<VkSemaphore>(context.swapchain.max_frames_in_flight);
+    // context.queue_complete_semaphores = vector<VkSemaphore>(context.swapchain.max_frames_in_flight);
     context.in_flight_fences = vector<vulkan_fence>(context.swapchain.max_frames_in_flight);
 
+    VkSemaphoreCreateInfo semaphore_create_info = {};
+    semaphore_create_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+
+    for (u8 i = 0; i < VULKAN_MAX_SWAPCHAIN_IMAGES; ++i) {
+        VK_CHECK(vkCreateSemaphore(context.device.logical_device, &semaphore_create_info, context.allocator, &context.queue_complete_semaphores[i]));
+    }
+
     for (u8 i = 0; i < context.swapchain.max_frames_in_flight; ++i) {
-        VkSemaphoreCreateInfo semaphore_create_info = {};
-        semaphore_create_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
         vkCreateSemaphore(context.device.logical_device, &semaphore_create_info, context.allocator, &context.image_available_semaphores[i]);
-        vkCreateSemaphore(context.device.logical_device, &semaphore_create_info, context.allocator, &context.queue_complete_semaphores[i]);
+        // vkCreateSemaphore(context.device.logical_device, &semaphore_create_info, context.allocator, &context.queue_complete_semaphores[i]);
 
         // Create the fence in a signaled state, indicating that the first frame has already been "rendered".
         // This will prevent the application from waiting indefinitely for the first frame to render since it
@@ -251,7 +255,6 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
     // TODO: end temp code
 
     KINFO("Vulkan renderer initialized successfully.");
-    KDEBUG("Image Count: %d", context.swapchain.image_count);
     return TRUE;
 }
 #pragma endregion
@@ -272,6 +275,11 @@ void vulkan_renderer_backend_shutdown(renderer_backend* backend) {
 
     // Sync objects
     KINFO("Destroying sync objects...");
+
+    for (u8 i = 0; i < VULKAN_MAX_SWAPCHAIN_IMAGES; ++i) {
+        if (context.queue_complete_semaphores[i])
+            vkDestroySemaphore(context.device.logical_device, context.queue_complete_semaphores[i], context.allocator);
+    }
     for (u8 i = 0; i < context.swapchain.max_frames_in_flight; ++i) {
         if (context.image_available_semaphores[i]) {
             vkDestroySemaphore(
@@ -280,17 +288,17 @@ void vulkan_renderer_backend_shutdown(renderer_backend* backend) {
                 context.allocator);
             context.image_available_semaphores[i] = 0;
         }
-        if (context.queue_complete_semaphores[i]) {
-            vkDestroySemaphore(
-                context.device.logical_device,
-                context.queue_complete_semaphores[i],
-                context.allocator);
-            context.queue_complete_semaphores[i] = 0;
-        }
+        // if (context.queue_complete_semaphores[i]) {
+        //     vkDestroySemaphore(
+        //         context.device.logical_device,
+        //         context.queue_complete_semaphores[i],
+        //         context.allocator);
+        //     context.queue_complete_semaphores[i] = 0;
+        // }
         vulkan_fence_destroy(&context, &context.in_flight_fences[i]);
     }
     context.image_available_semaphores.clear();
-    context.queue_complete_semaphores.clear();
+    //context.queue_complete_semaphores.clear();
     context.in_flight_fences.clear();
 
     // vkDestroySemaphore(
@@ -464,15 +472,15 @@ b8 vulkan_renderer_backend_begin_frame(renderer_backend* backend, f32 delta_time
         nullptr);*/
 
     // Bind vertex buffer at offset.
-    //VkDeviceSize offsets[1] = {0};
-    //vkCmdBindVertexBuffers(command_buffer->handle, 0, 1, &context.object_vertex_buffer.handle, (VkDeviceSize*)offsets);
+    // VkDeviceSize offsets[1] = {0};
+    // vkCmdBindVertexBuffers(command_buffer->handle, 0, 1, &context.object_vertex_buffer.handle, (VkDeviceSize*)offsets);
 
     // Bind index buffer at offset.
     // TODO: Primer error
     vkCmdBindIndexBuffer(command_buffer->handle, context.object_index_buffer.handle, 0, VK_INDEX_TYPE_UINT32);
 
     // Issue the draw.
-    //vkCmdDrawIndexed(command_buffer->handle, 6, 1, 0, 0, 0);
+    // vkCmdDrawIndexed(command_buffer->handle, 6, 1, 0, 0, 0);
     // TODO: end temporary test code
 
     return TRUE;
@@ -573,7 +581,7 @@ b8 vulkan_renderer_backend_end_frame(renderer_backend* backend, f32 delta_time) 
 
 void vulkan_backend_update_object(mat4 model) {
     vulkan_command_buffer* command_buffer = &context.graphics_command_buffers[context.image_index];
-    
+
     vulkan_object_shader_update_object(&context, &context.object_shader, model);
 
     // TODO: temporary test code
@@ -588,7 +596,7 @@ void vulkan_backend_update_object(mat4 model) {
 
     // Issue the draw.
     vkCmdDrawIndexed(command_buffer->handle, 6, 1, 0, 0, 0);
-    
+
     // TODO: end temporary test code
 }
 
@@ -790,8 +798,8 @@ void vulkan_renderer_create_texture(const char* name, b8 auto_release, i32 width
 
     // Internal data creation.
     // TODO: Use an allocator for this.
-    //out_texture->internal_data = (vulkan_texture_data*)kallocate(sizeof(vulkan_texture_data), MEMORY_TAG_TEXTURE);
-    //vulkan_texture_data* data = (vulkan_texture_data*)out_texture->internal_data;
+    // out_texture->internal_data = (vulkan_texture_data*)kallocate(sizeof(vulkan_texture_data), MEMORY_TAG_TEXTURE);
+    // vulkan_texture_data* data = (vulkan_texture_data*)out_texture->internal_data;
     vulkan_texture_data* data = new vulkan_texture_data{};
     out_texture->internal_data = data;
     VkDeviceSize image_size = width * height * channel_count;

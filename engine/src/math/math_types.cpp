@@ -124,7 +124,7 @@ KINLINE f32 vec4::distance(vec4 b) {
 #pragma region Matrix 4
 // ------------------------------------------
 
-KINLINE vec3 mat4::forward() {
+vec3 mat4::forward() {
     vec3 forward;
     forward.x = -data[2];
     forward.y = -data[6];
@@ -133,7 +133,7 @@ KINLINE vec3 mat4::forward() {
     return forward;
 }
 
-KINLINE vec3 mat4::backward() {
+vec3 mat4::backward() {
     vec3 backward;
     backward.x = data[2];
     backward.y = data[6];
@@ -160,7 +160,7 @@ KINLINE vec3 mat4::down() {
     return down;
 }
 
-KINLINE vec3 mat4::left() {
+vec3 mat4::left() {
     vec3 left;
     left.x = -data[0];
     left.y = -data[4];
@@ -169,7 +169,7 @@ KINLINE vec3 mat4::left() {
     return left;
 }
 
-KINLINE vec3 mat4::right() {
+vec3 mat4::right() {
     vec3 right;
     right.x = data[0];
     right.y = data[4];

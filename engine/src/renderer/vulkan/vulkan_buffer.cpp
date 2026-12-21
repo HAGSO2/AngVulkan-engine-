@@ -32,7 +32,6 @@ b8 vulkan_buffer_create(
     // Gather memory requirements.
     VkMemoryRequirements requirements;
     vkGetBufferMemoryRequirements(context->device.logical_device, out_buffer->handle, &requirements);
-    KWARN("Pointer: %p", context->find_memory_index);
     out_buffer->memory_index = context->find_memory_index(requirements.memoryTypeBits, out_buffer->memory_property_flags);
     if (out_buffer->memory_index == -1) {
         KERROR("Unable to create vulkan buffer because the required memory type index was not found.");

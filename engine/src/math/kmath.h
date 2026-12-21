@@ -376,14 +376,14 @@ struct mat4 {
      * @param matrix The matrix from which to base the vector.
      * @return A 3-component directional vector.
      */
-    KINLINE vec3 forward();
+    vec3 forward();
     /**
      * @brief Returns a backward vector relative to the provided matrix.
      *
      * @param matrix The matrix from which to base the vector.
      * @return A 3-component directional vector.
      */
-    KINLINE vec3 backward();
+    vec3 backward();
     /**
      * @brief Returns a upward vector relative to the provided matrix.
      *
@@ -404,14 +404,14 @@ struct mat4 {
      * @param matrix The matrix from which to base the vector.
      * @return A 3-component directional vector.
      */
-    KINLINE vec3 left();
+    vec3 left();
     /**
      * @brief Returns a right vector relative to the provided matrix.
      *
      * @param matrix The matrix from which to base the vector.
      * @return A 3-component directional vector.
      */
-    KINLINE vec3 right();
+    vec3 right();
     /**
      * @brief Returns the result of multiplying matrix_0 and matrix_1.
      *
