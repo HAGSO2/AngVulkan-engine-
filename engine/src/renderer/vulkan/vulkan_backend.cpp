@@ -780,7 +780,7 @@ b8 create_buffers(vulkan_context* context) {
             memory_property_flags,
             true,
             &context->object_index_buffer)) {
-        KERROR("Error creating vertex buffer.");
+        KERROR("Error creating index buffer.");
         return false;
     }
     context->geometry_index_offset = 0;
