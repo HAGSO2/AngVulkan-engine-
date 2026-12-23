@@ -27,8 +27,12 @@
 @ `renderer_fronted.h/cpp` : `renderer_initialize(...)`
 1. Set renderer // now is set to be vulkan
 2. **Initialize backend** - `vulkan_renderer_backend_initialize(...)`
+
+$\color{red}{\text{Temporal definition made by the engine, DANGER!}}$
 3. Define near/far clip and projection
 4. Define view
+
+$\color{red}{\text{Temporal definition made by the engine, DANGER!}}$
 
 ## Backend initialize (vulkan)
 @ `vulkan_backend` : `vulkan_renderer_backend_initialize(...)`
@@ -43,12 +47,12 @@
 9. Sync objects
 10. Create shaders - `vulkan_object_shader_create(...)` -> `context.object_shader`
     * Create pipeline
-
-@ Temporal
+    
+$\color{red}{\text{Temporal definition made by the engine, DANGER!}}$
 
 11. Create and upload temporal geometry
 
-@ Temporal
+$\color{red}{\text{Temporal definition made by the engine, DANGER!}}$
 
 # Application run
 @ `application.cpp` : `application_run()`

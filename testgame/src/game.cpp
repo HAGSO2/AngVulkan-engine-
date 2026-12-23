@@ -122,7 +122,7 @@ b8 game_update(game* game_inst, f32 delta_time){
 
     // HACK: This should not be available outside the engine.
     //TODO: Commented to quit warmings
-    //renderer_set_view(state->view);
+    renderer_set_view(state->view);
 
     return TRUE;
 }

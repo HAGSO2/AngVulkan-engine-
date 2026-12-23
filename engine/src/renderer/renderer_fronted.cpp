@@ -28,6 +28,7 @@ b8 renderer_initialize(const char* application_name, const char* engine_name, st
         return FALSE;
     }
 
+    // TODO: make this configurable QUIT THIS!!!
     state_ptr->near_clip = 0.1f;
     state_ptr->far_clip = 1000.0f;
     state_ptr->projection = mat4::perspective(deg_to_rad(45.0f), 1280 / 720.0f, state_ptr->near_clip, state_ptr->far_clip);

@@ -86,7 +86,7 @@ struct vec2 {
             f32 u, v;
         };
 
-        f32 elements[2];
+        f32 elements[2] = {};
     };
 
     // DIRECTIONS
@@ -180,7 +180,7 @@ struct vec3 {
         struct {
             f32 u, v, w;
         };
-        f32 elements[3];
+        f32 elements[3] = {};
     };
     // DIRECTIONS
     KSINLINE vec3 zero() { return vec3{0, 0, 0}; }
@@ -275,7 +275,7 @@ struct vec4 {
         struct {
             f32 s, t, p, q;
         };
-        f32 elements[4];
+        f32 elements[4] = {};
     };
 
     KSINLINE vec4 zero() { return vec4{0, 0, 0, 0}; }
