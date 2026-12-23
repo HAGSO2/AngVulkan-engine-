@@ -281,7 +281,7 @@ KINLINE mat4 mat4::scale(vec3 scale) {
     return out_matrix;
 }
 
-KINLINE mat4 mat4::euler_x(f32 angle_radians) {
+mat4 mat4::euler_x(f32 angle_radians) {
     mat4 out_matrix = mat4::identity();
     f32 c = kcos(angle_radians);
     f32 s = ksin(angle_radians);
@@ -293,7 +293,7 @@ KINLINE mat4 mat4::euler_x(f32 angle_radians) {
     return out_matrix;
 }
 
-KINLINE mat4 mat4::euler_y(f32 angle_radians) {
+mat4 mat4::euler_y(f32 angle_radians) {
     mat4 out_matrix = mat4::identity();
     f32 c = kcos(angle_radians);
     f32 s = ksin(angle_radians);
@@ -305,7 +305,7 @@ KINLINE mat4 mat4::euler_y(f32 angle_radians) {
     return out_matrix;
 }
 
-KINLINE mat4 mat4::euler_z(f32 angle_radians) {
+mat4 mat4::euler_z(f32 angle_radians) {
     mat4 out_matrix = mat4::identity();
 
     f32 c = kcos(angle_radians);

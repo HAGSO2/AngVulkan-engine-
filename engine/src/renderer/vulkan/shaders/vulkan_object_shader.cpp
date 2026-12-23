@@ -173,14 +173,14 @@ void vulkan_object_shader_update_global_state(vulkan_context* context, struct vu
     VkCommandBuffer command_buffer = context->graphics_command_buffers[image_index].handle;
     VkDescriptorSet global_descriptor = shader->global_descriptor_sets[image_index];
 
+    // Configure the descriptors for the given index.
+    u32 range = sizeof(global_uniform_object);
+    u64 offset = sizeof(global_uniform_object) * image_index;
+
+    // Copy data to buffer
+    vulkan_buffer_load_data(context, &shader->global_uniform_buffer, offset, range, 0, &shader->global_ubo);
+
     if (!shader->descriptor_updated[image_index]) {
-        // Configure the descriptors for the given index.
-        u32 range = sizeof(global_uniform_object);
-        u64 offset = sizeof(global_uniform_object) * image_index;
-
-        // Copy data to buffer
-        vulkan_buffer_load_data(context, &shader->global_uniform_buffer, offset, range, 0, &shader->global_ubo);
-
         VkDescriptorBufferInfo bufferInfo;
         bufferInfo.buffer = shader->global_uniform_buffer.handle;
         bufferInfo.offset = offset;

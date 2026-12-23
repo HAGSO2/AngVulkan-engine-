@@ -24,7 +24,7 @@ i32 string_format_v(char* dest, const char* format, va_list arg_ptr) {
 
         i32 written = vsnprintf(buffer, sizeof(buffer), format, arg_ptr);
 
-        if (written >= 0) {
+        if (written >= 0 && written < sizeof(buffer)) {
             buffer[written] = '\0';
             memcpy(dest, buffer, written + 1);
         }

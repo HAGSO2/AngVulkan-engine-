@@ -78,7 +78,7 @@ b8 renderer_draw_frame(render_packet* packet) {
         // mat4 model = mat4_translation((vec3){0, 0, 0});
         static f32 angle = 0.01f;
         angle += 0.001f;
-        quat rotation = quat::from_axis_angle(vec3::forward(), angle, false);
+        quat rotation = quat::from_axis_angle(vec3::forward(), 0, false);
         mat4 model = to_rotation_mat4(rotation, vec3::zero());
         state_ptr->backend.update_object(model);
 

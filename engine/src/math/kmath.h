@@ -360,9 +360,9 @@ struct vec4 {
 // ------------------------------------------
 
 struct mat4 {
-    f32 data[16];
+    f32 data[16] = {};
 
-    KSINLINE mat4 identity() {
+    static mat4 identity() {
         mat4 out_matrix;
         out_matrix.data[0] = 1.0f;
         out_matrix.data[5] = 1.0f;
@@ -539,9 +539,9 @@ struct mat4 {
         return out_matrix;
     }
     KSINLINE mat4 scale(vec3 scale);
-    KSINLINE mat4 euler_x(f32 angle_radians);
-    KSINLINE mat4 euler_y(f32 angle_radians);
-    KSINLINE mat4 euler_z(f32 angle_radians);
+    static mat4 euler_x(f32 angle_radians);
+    static mat4 euler_y(f32 angle_radians);
+    static mat4 euler_z(f32 angle_radians);
     static mat4 euler_xyz(f32 x_radians, f32 y_radians, f32 z_radians);
 };
 

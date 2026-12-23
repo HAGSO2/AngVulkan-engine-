@@ -234,18 +234,19 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
     // TODO: temporary test code
     const u32 vert_count = 4;
     vertex_3d verts[vert_count]{};
+    f32 f = 10;
 
-    verts[0].position.x = 0.0;
-    verts[0].position.y = -0.5;
+    verts[0].position.x = 0.0 * f;
+    verts[0].position.y = -0.5 * f;
 
-    verts[1].position.x = 0.5;
-    verts[1].position.y = 0.5;
+    verts[1].position.x = 0.5 * f;
+    verts[1].position.y = 0.5 * f;
 
-    verts[2].position.x = 0;
-    verts[2].position.y = 0.5;
+    verts[2].position.x = 0 * f;
+    verts[2].position.y = 0.5 * f;
 
-    verts[3].position.x = 0.5;
-    verts[3].position.y = -0.5;
+    verts[3].position.x = 0.5 * f;
+    verts[3].position.y = -0.5 * f;
 
     const u32 index_count = 6;
     u32 indices[index_count] = {0, 1, 2, 0, 3, 1};
@@ -298,7 +299,7 @@ void vulkan_renderer_backend_shutdown(renderer_backend* backend) {
         vulkan_fence_destroy(&context, &context.in_flight_fences[i]);
     }
     context.image_available_semaphores.clear();
-    //context.queue_complete_semaphores.clear();
+    // context.queue_complete_semaphores.clear();
     context.in_flight_fences.clear();
 
     // vkDestroySemaphore(
@@ -477,7 +478,7 @@ b8 vulkan_renderer_backend_begin_frame(renderer_backend* backend, f32 delta_time
 
     // Bind index buffer at offset.
     // TODO: Primer error
-    vkCmdBindIndexBuffer(command_buffer->handle, context.object_index_buffer.handle, 0, VK_INDEX_TYPE_UINT32);
+    //vkCmdBindIndexBuffer(command_buffer->handle, context.object_index_buffer.handle, 0, VK_INDEX_TYPE_UINT32);
 
     // Issue the draw.
     // vkCmdDrawIndexed(command_buffer->handle, 6, 1, 0, 0, 0);

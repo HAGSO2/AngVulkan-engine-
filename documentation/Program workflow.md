@@ -1,29 +1,3 @@
-
-## [Operation name]
-
-@ `[file.h/cpp]`
-: `[function_name(parameters)]`
-
-1. [Operation]
-2. [Operation]
-3. **[Important operation]**
-   - `[function_name(...)]`
-   - → `[output structure/reference]`
-4. [Operation]
-5. **[Important operation]**
-   - `[function_name(...)]`
-
-### [Important operation]
-
-@ `[file.h/cpp]`
-: `[function_name(parameters)]`
-
-1. [Internal operation]
-2. [Internal operation]
-3. [Internal operation]
-
-→ `[output structure/reference]`
-
 # Entry (Side game)
 @ `entry.cpp` : `main(void)`
 1. Entrance . `entrance()`
@@ -86,9 +60,10 @@
     4. **Renderer draw frame** - `renderer_draw_frame(...)`
     5. Control time
     6. Update input
-7. Unregister events
-8. Input shutdown
-9. Platform shutdown - `platform_shutdown(...)`
+7. Renderer shutdown - `vulkan_renderer_backend_shutdown`
+8. Unregister events
+9. Input shutdown
+10. Platform shutdown - `platform_shutdown(...)`
 
 # Renderer draw frame
 @ `renderer_frontend.cpp` : `renderer_draw_frame(...)`
@@ -100,19 +75,63 @@
 
 ## Begin frame
 @ `vulkan_backend.cpp` : `vulkan_renderer_backend_begin_frame(...)`
-1. Recreating swapchain?
-    * Wait
-    * Succesful? -> No, end loop ->|
-* Renderbuffer resized?
-    * Yes: Recreating swapchains. Succesful?
-        * No: end of loop ->|
-* Wait fences
-* Swapchains aquire next image
-* Command buffer resset
-* Command buffer begin
-* Set viewport
-* Set scissor
-* Begin render pass (context.main_renderpas)
-* Vulkan object shader use
-* Bind Index Buffer
-### Update globar state
+1. Check if swapchain recreation is required.
+   - Wait for the required operations.
+   - If recreation fails, terminate the frame.
+2. Check if the renderbuffer has been resized.
+   - Recreate swapchain if required.
+   - If recreation fails, terminate the frame.
+3. Wait for fences.
+4. Acquire next swapchain image.
+5. Reset command buffer.
+6. Begin command buffer.
+7. Set viewport.
+8. Set scissor.
+9. Begin render pass → `context.main_renderpass`
+10. Use Vulkan object shader.
+11. Bind index buffer.
+
+
+## Update globar state
+@ `vulkan_backend.cpp` : `vulkan_renderer_update_global_state(...)`
+1. **Object shader use** - `vulkan_object_shader_use(...)` -> `context.object_shader`
+2. Set shader projection and view
+3. **Object shader update** - `vulkan_object_shader_update_global_state(...)` -> `context.object_shader`
+
+### Object shader use
+@ `vulkan_object_shader.cpp` : `vulkan_object_shader_use(...)`
+1. Get image index
+2. Bind pipeline - `vulkan_pipeline_bind(&context->graphics_command_buffers[image_index], VK_PIPELINE_BIND_POINT_GRAPHICS, &shader->pipeline);`
+
+### Bind pipeline
+@ `vulkan_pipeline.cpp` : `vulkan_pipeline_bind`
+1. Bind pipeline
+
+### Object shader use
+@ `vulkan_backend.cpp` : `vulkan_object_shader_update_global_state(...)`
+1. Get image index, command_buffer and global descriptor
+2. Check descriptor not updated
+	1. Copy data to the buffer
+	2. Set descriptor write structure
+	3. Update descriptor sets
+3. Bind descriptor set
+
+## Update object
+@ `vulkan_backend.cpp` : `vulkan_backend_update_object(...)`
+1. Get command buffer
+2. Object shader update object
+	- Command push Constants
+3. Bind vertex buffer
+4. Bind index buffer
+5. Draw indexed
+
+## End frame
+@ `vulkan_backend.cpp` : `vulkan_backend_update_object(...)`
+1. Get command buffer
+2. Renderpass end
+3. Command buffer end
+4. Wait fences
+5. Resset the fence for the current frame
+6. Set submit info structure
+7. Submit queue
+8. Present swapchain - `vulkan_swapchain_present(...)`
