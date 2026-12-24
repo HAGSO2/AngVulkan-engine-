@@ -237,22 +237,36 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
     f32 f = 10;
 
     verts[0].position.x = 0.0 * f;
-    verts[0].position.y = -0.5 * f;
+    verts[0].position.y = -0.4 * f;
+    verts[0].texcoord.x = 0.0f;
+    verts[0].texcoord.y = 0.0f;
 
-    verts[1].position.x = 0.5 * f;
-    verts[1].position.y = 0.5 * f;
+    verts[1].position.x = 0.6 * f;
+    verts[1].position.y = 0.4 * f;
+    verts[1].texcoord.x = 1.0f;
+    verts[1].texcoord.y = 1.0f;
 
     verts[2].position.x = 0 * f;
-    verts[2].position.y = 0.5 * f;
+    verts[2].position.y = 0.4 * f;
+    verts[2].texcoord.x = 0.0f;
+    verts[2].texcoord.y = 1.0f;
 
-    verts[3].position.x = 0.5 * f;
-    verts[3].position.y = -0.5 * f;
+    verts[3].position.x = 0.6 * f;
+    verts[3].position.y = -0.4 * f;
+    verts[3].texcoord.x = 1.0f;
+    verts[3].texcoord.y = 0.0f;
 
     const u32 index_count = 6;
     u32 indices[index_count] = {0, 1, 2, 0, 3, 1};
 
     upload_data_range(&context, context.device.graphics_command_pool, 0, context.device.graphics_queue, &context.object_vertex_buffer, 0, sizeof(vertex_3d) * vert_count, verts);
     upload_data_range(&context, context.device.graphics_command_pool, 0, context.device.graphics_queue, &context.object_index_buffer, 0, sizeof(u32) * index_count, indices);
+
+    u32 object_id = 0;
+    if (!vulkan_object_shader_acquire_resources(&context, &context.object_shader, &object_id)) {
+        KERROR("Failed to acquire shader resources.");
+        return false;
+    }
     // TODO: end temp code
 
     KINFO("Vulkan renderer initialized successfully.");
@@ -378,6 +392,7 @@ void vulkan_renderer_backend_on_resized(renderer_backend* backend, u16 width, u1
 #pragma region Begin Frame
 
 b8 vulkan_renderer_backend_begin_frame(renderer_backend* backend, f32 delta_time) {
+    context.frame_delta_time = delta_time;
     // Check if recreating swap chain and boot out.
     if (context.recreating_swapchain) {
         VkResult result = vkDeviceWaitIdle(context.device.logical_device);
@@ -498,7 +513,7 @@ void vulkan_renderer_update_global_state(mat4 projection, mat4 view, vec3 view_p
 
     // TODO: other ubo properties
 
-    vulkan_object_shader_update_global_state(&context, &context.object_shader);
+    vulkan_object_shader_update_global_state(&context, &context.object_shader, context.frame_delta_time);
 }
 #pragma endregion
 
@@ -580,10 +595,10 @@ b8 vulkan_renderer_backend_end_frame(renderer_backend* backend, f32 delta_time) 
 
 #pragma region Update Object
 
-void vulkan_backend_update_object(mat4 model) {
+void vulkan_backend_update_object(geometry_render_data data) {
     vulkan_command_buffer* command_buffer = &context.graphics_command_buffers[context.image_index];
 
-    vulkan_object_shader_update_object(&context, &context.object_shader, model);
+    vulkan_object_shader_update_object(&context, &context.object_shader, data);
 
     // TODO: temporary test code
     vulkan_object_shader_use(&context, &context.object_shader);
@@ -795,7 +810,7 @@ void vulkan_renderer_create_texture(const char* name, b8 auto_release, i32 width
     out_texture->width = width;
     out_texture->height = height;
     out_texture->channel_count = channel_count;
-    out_texture->generation = 0;
+    out_texture->generation = INVALID_ID;
 
     // Internal data creation.
     // TODO: Use an allocator for this.
@@ -859,6 +874,8 @@ void vulkan_renderer_create_texture(const char* name, b8 auto_release, i32 width
 
     vulkan_command_buffer_end_single_use(&context, pool, &temp_buffer, queue);
 
+    vulkan_buffer_destroy(&context, &staging);
+
     // Create a sampler for the texture
     VkSamplerCreateInfo sampler_info = {VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
     // TODO: These filters should be configurable.
@@ -889,6 +906,7 @@ void vulkan_renderer_create_texture(const char* name, b8 auto_release, i32 width
 }
 
 void vulkan_renderer_destroy_texture(struct texture* texture) {
+    vkDeviceWaitIdle(context.device.logical_device);
     vulkan_texture_data* data = (vulkan_texture_data*)texture->internal_data;
 
     vulkan_image_destroy(&context, &data->image);
