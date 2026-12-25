@@ -185,6 +185,9 @@ typedef struct vulkan_object_shader {
     // TODO: make dynamic
     vulkan_object_shader_object_state object_states[VULKAN_OBJECT_MAX_OBJECT_COUNT];
 
+    // Pointers to default textures.
+    texture* default_diffuse;
+
     vulkan_pipeline pipeline;
 
 } vulkan_object_shader;
@@ -258,6 +261,6 @@ typedef struct vulkan_context {
 } vulkan_context;
 
 typedef struct vulkan_texture_data {
-    vulkan_image image;
-    VkSampler sampler;
+    vulkan_image image = {};
+    VkSampler sampler = {};
 } vulkan_texture_data;

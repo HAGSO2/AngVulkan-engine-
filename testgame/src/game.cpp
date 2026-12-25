@@ -2,6 +2,7 @@
 #include <game_types.h>
 #include <core/event.h>
 #include <core/input.h>
+#include <core/event.h>
 #include "game.h"
 
 #include <renderer/renderer_frontend.h>
@@ -117,6 +118,14 @@ b8 game_update(game* game_inst, f32 delta_time){
         state->camera_position.z += velocity.z * temp_move_speed * delta_time;
         state->camera_view_dirty = true;
     }
+
+    // TODO: temp
+    if (input_is_key_up(KEY_T) && input_was_key_down(KEY_T)) {
+        KDEBUG("Swapping texture!");
+        event_context context = {};
+        event_fire(EVENT_CODE_DEBUG0, game_inst, context);
+    }
+    // TODO: end temp
 
     recalculate_view_matrix(state);
 

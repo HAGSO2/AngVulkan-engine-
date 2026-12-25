@@ -30,12 +30,15 @@ typedef struct object_uniform_object {
 typedef struct geometry_render_data {
     u32 object_id;
     mat4 model;
-    texture* textures[16];
+    texture* textures[16] = {};
 } geometry_render_data;
 
 typedef struct renderer_backend {
     struct platform_state* plat_state;
     u64 frame_number;
+
+    // Pointers to default textures.
+    texture* default_diffuse = nullptr;
 
     b8 (*initialize)(struct renderer_backend* backend, const char* application_name, const char* engine_name, struct platform_state* plat_state, vulkan_options* opt);
 
