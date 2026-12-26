@@ -3,135 +3,118 @@
 
 #include "logger.h"
 
-#include "platform/platform.h"
-#include "core/event.h"
-#include "core/input.h"
-#include "core/clock.h"
-
 #include "renderer/renderer_frontend.h"
 
-typedef struct application_state {
-    game* game_inst;
-    b8 is_running;
-    b8 is_suspended;
-    platform_state platform;
-    i16 width;
-    i16 height;
-    clock clock;
-    f64 last_time;
-} application_state;
+// typedef struct application_state {
+//     game* game_inst;
+//     b8 is_running;
+//     b8 is_suspended;
+//     platform_state platform;
+//     i16 width;
+//     i16 height;
+//     clock clock;
+//     f64 last_time;
+// } application_state;
 
-static b8 initialized = FALSE;
-static application_state app_state = application_state{};
+// static b8 initialized = FALSE;
+// static application_state app_state = application_state{};
 
 // Event handlers
 b8 application_on_event(u16 code, void* sender, void* listener_inst, event_context context);
 b8 application_on_key(u16 code, void* sender, void* listener_inst, event_context context);
 b8 application_on_resized(u16 code, void* sender, void* listener_inst, event_context context);
 
-void options_initialize(game* game_inst){
-    game_inst->app_config.vlk_opt = new vulkan_options();
-    game_inst->app_config.vlk_opt->sampler_anisotropy = TRUE;
-    game_inst->app_config.vlk_opt->discrete_gpu = FALSE;
+// void options_initialize(game* game_inst) {
+//     game_inst->app_config.vlk_opt = new vulkan_options();
+//     game_inst->app_config.vlk_opt->sampler_anisotropy = TRUE;
+//     game_inst->app_config.vlk_opt->discrete_gpu = FALSE;
 
-    app_state.width = game_inst->app_config.start_width;
-    app_state.height = game_inst->app_config.start_height;
-}
+//     // app_state.width = game_inst->app_config.start_width;
+//     // app_state.height = game_inst->app_config.start_height;
+// }
 
-b8 application_create(game* game_inst) {
-    if (initialized) {
-        KERROR("application_create called more than once.");
-        return FALSE;
-    }
+Application::Application(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine) : state{0}, config{start_pos_x, start_pos_y, start_width, start_height, name, engine, nullptr}, clock{Clock()} {}
 
-    app_state.game_inst = game_inst;
-    app_state.clock = clock();
+b8 Application::initialize() {
+    // config = application_config(start_pos_x, start_pos_y, start_width, start_height, name, engine);
+    // config = {start_pos_x, start_pos_y, start_width, start_height, name, engine, nullptr};
 
     // Initialize subsystems.
     initialize_logging();
     input_initialize();
 
-    app_state.is_running = TRUE;
-    app_state.is_suspended = FALSE;
+    state.is_running = TRUE;
+    state.is_suspended = FALSE;
 
-    if(!event_initialize()) {
+    if (!event_initialize()) {
         KERROR("Event system failed initialization. Application cannot continue.");
-        return FALSE;
     }
 
-    event_register(EVENT_CODE_APPLICATION_QUIT, 0, application_on_event);
-    event_register(EVENT_CODE_KEY_PRESSED, 0, application_on_key);
-    event_register(EVENT_CODE_KEY_RELEASED, 0, application_on_key);
-    event_register(EVENT_CODE_RESIZED, 0, application_on_resized);
+    event_register(EVENT_CODE_APPLICATION_QUIT, this, application_on_event);
+    event_register(EVENT_CODE_KEY_PRESSED, this, application_on_key);
+    event_register(EVENT_CODE_KEY_RELEASED, this, application_on_key);
+    event_register(EVENT_CODE_RESIZED, this, application_on_resized);
 
     if (!platform_startup(
-            &app_state.platform,
-            game_inst->app_config.name.c_str(),
-            game_inst->app_config.start_pos_x,
-            game_inst->app_config.start_pos_y,
-            game_inst->app_config.start_width,
-            game_inst->app_config.start_height)) {
-        return FALSE;
+            &state.platform,
+            config.name.c_str(),
+            config.start_pos_x,
+            config.start_pos_y,
+            config.start_width,
+            config.start_height)) {
     }
 
-    //Set the options
-    options_initialize(app_state.game_inst);
+    config.vlk_opt = new vulkan_options{0};
+    config.vlk_opt->sampler_anisotropy = TRUE;
+    config.vlk_opt->discrete_gpu = FALSE;
 
-    // Renderer startup
-    if (!renderer_initialize(game_inst->app_config.name.c_str(), game_inst->app_config.engine.c_str(), &app_state.platform, game_inst->app_config.vlk_opt)) {
-        //if (!renderer_initialize(app_config.name.c_str(), app_config.engine.c_str(), &app_state.platform, vlk_opt)) {
+    // Renderer startup -> Renderer init()
+    if (!renderer_initialize(config.name.c_str(), config.engine.c_str(), &state.platform, config.vlk_opt)) {
         KFATAL("Failed to initialize renderer. Aborting application.");
-        return FALSE;
     }
 
-    // Initialize the game.
-    if (!app_state.game_inst->initialize(app_state.game_inst)) {
-        KFATAL("Game failed to initialize.");
-        return FALSE;
-    }
-
-    app_state.game_inst->on_resize(app_state.game_inst, app_state.width, app_state.height);
-
-    initialized = TRUE;
+    on_resized(state.width, state.height);
 
     return TRUE;
 }
 
-b8 application_run() {
-    app_state.clock.clock_start();
-    app_state.last_time = app_state.clock.clock_update();
+b8 Application::run() {
+
+    Init();
+
+    clock.clock_start();
+    state.last_time = clock.clock_update();
     f64 running_time = 0;
     u8 frame_count = 0;
     f64 target_frame_seconds = 1.0f / 60;
-
-    while (app_state.is_running) {
-        if (!platform_pump_messages(&app_state.platform)) {
-            app_state.is_running = FALSE;
+    while (state.is_running) {
+        if (!platform_pump_messages(&state.platform)) {
+            state.is_running = FALSE;
         }
 
-        if (!app_state.is_suspended) {
+        if (!state.is_suspended) {
             // Update clock and get delta time.
-            f64 current_time = app_state.clock.clock_update();
-            f64 delta = (current_time - app_state.last_time);
+            f64 current_time = clock.clock_update();
+            f64 delta = (current_time - state.last_time);
             f64 frame_start_time = platform_get_absolute_time();
 
-            if (!app_state.game_inst->update(app_state.game_inst, (f32)delta)) {
+            // Game update
+            if (!Update((f32)delta)) {
                 KFATAL("Game update failed, shutting down.");
-                app_state.is_running = FALSE;
+                state.is_running = FALSE;
                 break;
             }
-
             // Call the game's render routine.
-            if (!app_state.game_inst->render(app_state.game_inst, (f32)delta)) {
+            if (!Draw((f32)delta)) {
                 KFATAL("Game render failed, shutting down.");
-                app_state.is_running = FALSE;
+                state.is_running = FALSE;
                 break;
             }
 
             // TODO: refactor packet creation
             render_packet packet;
             packet.delta_time = delta;
-            renderer_draw_frame(&packet);
+            renderer_draw_frame(&packet);  // -> renderer.Draw()
 
             // Figure out how long the frame took and, if below
             f64 frame_end_time = platform_get_absolute_time();
@@ -158,100 +141,118 @@ b8 application_run() {
             input_update(delta);
 
             // Update last time
-            app_state.last_time = current_time;
+            state.last_time = current_time;
         }
     }
 
-    app_state.is_running = FALSE;
+    Shutdown();
+
+    state.is_running = FALSE;
 
     // Shutdown event system.
-    event_unregister(EVENT_CODE_APPLICATION_QUIT, 0, application_on_event);
-    event_unregister(EVENT_CODE_KEY_PRESSED, 0, application_on_key);
-    event_unregister(EVENT_CODE_KEY_RELEASED, 0, application_on_key);
+    event_unregister(EVENT_CODE_APPLICATION_QUIT, this, application_on_event);
+    event_unregister(EVENT_CODE_KEY_PRESSED, this, application_on_key);
+    event_unregister(EVENT_CODE_KEY_RELEASED, this, application_on_key);
     event_shutdown();
     input_shutdown();
 
     renderer_shutdown();
 
-    platform_shutdown(&app_state.platform);
+    platform_shutdown(&state.platform);
 
     return TRUE;
 }
 
-void application_get_framebuffer_size(u32* width, u32* height){
-    *width = app_state.width;
-    *height = app_state.height;
+void Application::application_get_framebuffer_size(u32* width, u32* height) {
+    *width = state.width;
+    *height = state.height;
 }
 
 b8 application_on_event(u16 code, void* sender, void* listener_inst, event_context context) {
+    return ((Application*)listener_inst)->on_event(code, sender, listener_inst, context);
+}
+
+b8 Application::on_event(u16 code, void* sender, void* listener_inst, event_context context) {
     switch (code) {
         case EVENT_CODE_APPLICATION_QUIT: {
             KINFO("EVENT_CODE_APPLICATION_QUIT recieved, shutting down.\n");
-            app_state.is_running = FALSE;
+            StopApplication();
             return TRUE;
         }
     }
-
     return FALSE;
 }
 
-
 b8 application_on_key(u16 code, void* sender, void* listener_inst, event_context context) {
+    u16 key_code = context.data.u16[0];
     if (code == EVENT_CODE_KEY_PRESSED) {
-        u16 key_code = context.data.u16[0];
-        if (key_code == KEY_ESCAPE) {
-            // NOTE: Technically firing an event to itself, but there may be other listeners.
-            event_context data = {};
-            event_fire(EVENT_CODE_APPLICATION_QUIT, 0, data);
-
-            // Block anything else from processing this.
-            return TRUE;
-        } else if (key_code == KEY_A) {
-            // Example on checking for a key
-            KDEBUG("Explicit - A key pressed!");
-        } else {
-            KDEBUG("'%c' key pressed in window.", key_code);
-        }
+        return ((Application*)listener_inst)->on_key_down(key_code);
     } else if (code == EVENT_CODE_KEY_RELEASED) {
-        u16 key_code = context.data.u16[0];
-        if (key_code == KEY_B) {
-            // Example on checking for a key
-            KDEBUG("Explicit - B key released!");
-        } else {
-            KDEBUG("'%c' key released in window.", key_code);
-        }
+        return ((Application*)listener_inst)->on_key_up(key_code);
     }
     return FALSE;
+}
+
+b8 Application::on_key_down(u16 key_code) {
+    if (key_code == KEY_ESCAPE) {
+        // NOTE: Technically firing an event to itself, but there may be other listeners.
+        event_context data = {};
+        event_fire(EVENT_CODE_APPLICATION_QUIT, 0, data);
+
+        // Block anything else from processing this.
+        return TRUE;
+    } else if (key_code == KEY_A) {
+        // Example on checking for a key
+        KDEBUG("Explicit - A key pressed!");
+    } else {
+        KDEBUG("'%c' key pressed in window.", key_code);
+    }
+    return TRUE;
+}
+
+b8 Application::on_key_up(u16 key_code) {
+    if (key_code == KEY_B) {
+        // Example on checking for a key
+        KDEBUG("Explicit - B key released!");
+    } else {
+        KDEBUG("'%c' key released in window.", key_code);
+    }
+    return TRUE;
 }
 
 b8 application_on_resized(u16 code, void* sender, void* listener_inst, event_context context) {
     if (code == EVENT_CODE_RESIZED) {
         u16 width = context.data.u16[0];
         u16 height = context.data.u16[1];
-
-        // Check if different. If so, trigger a resize event.
-        if (width != app_state.width || height != app_state.height) {
-            app_state.width = width;
-            app_state.height = height;
-
-            KDEBUG("Window resize: %i, %i", width, height);
-
-            // Handle minimization
-            if (width == 0 || height == 0) {
-                KINFO("Window minimized, suspending application.");
-                app_state.is_suspended = TRUE;
-                return TRUE;
-            } else {
-                if (app_state.is_suspended) {
-                    KINFO("Window restored, resuming application.");
-                    app_state.is_suspended = FALSE;
-                }
-                app_state.game_inst->on_resize(app_state.game_inst, width, height);
-                renderer_on_resized(width, height);
-            }
-        }
+        return ((Application*)listener_inst)->on_resized(width, height);
     }
 
     // Event purposely not handled to allow other listeners to get this.
+    return FALSE;
+}
+
+b8 Application::on_resized(u16 width, u16 height) {
+    // Check if different. If so, trigger a resize event.
+    if (width != state.width || height != state.height) {
+        state.width = width;
+        state.height = height;
+
+        KDEBUG("Window resize: %i, %i", width, height);
+
+        // Handle minimization
+        if (width == 0 || height == 0) {
+            KINFO("Window minimized, suspending application.");
+            state.is_suspended = TRUE;
+            return TRUE;
+        } else {
+            if (state.is_suspended) {
+                KINFO("Window restored, resuming application.");
+                state.is_suspended = FALSE;
+            }
+            // Called by inherritance
+            // app_state.game_inst->on_resize(app_state.game_inst, width, height);
+            renderer_on_resized(width, height);
+        }
+    }
     return FALSE;
 }

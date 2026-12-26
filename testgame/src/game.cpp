@@ -7,41 +7,14 @@
 
 #include <renderer/renderer_frontend.h>
 
-void recalculate_view_matrix(game_state* state) {
-    if (state->camera_view_dirty) {
-        mat4 rotation = mat4::euler_xyz(state->camera_euler.x, state->camera_euler.y, state->camera_euler.z);
-        mat4 translation = mat4::translation(state->camera_position);
+Game::Game(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine) : Application(start_pos_x, start_pos_y, start_width, start_height, name, engine), state{new game_state} {}
 
-        state->view = mat4::multiply(rotation, translation);
-        state->view = state->view.inverse();
+// b8 input_Example(u16 code, void* sender, void* listener_inst, event_context context);
 
-        state->camera_view_dirty = false;
-    }
-}
+b8 Game::Init() {
+    KDEBUG("game_initialize() called!");
 
-void camera_yaw(game_state* state, f32 amount) {
-    state->camera_euler.y += amount;
-    state->camera_view_dirty = true;
-}
-
-void camera_pitch(game_state* state, f32 amount) {
-    state->camera_euler.x += amount;
-
-    // Clamp to avoid Gimball lock.
-    f32 limit = deg_to_rad(89.0f);
-    state->camera_euler.x = KCLAMP(state->camera_euler.x, -limit, limit);
-
-    state->camera_view_dirty = true;
-}
-
-b8 input_Example(u16 code, void* sender, void* listener_inst, event_context context);
-
-b8 game_initialize(game* game_inst){
-        KDEBUG("game_initialize() called!");
-
-    game_inst->state = new game_state();
-    game_state* state = (game_state*)game_inst->state;
-
+    // Set initial view
     state->camera_position = (vec3){0, 0, 30.0f};
     state->camera_euler = vec3::zero();
 
@@ -52,30 +25,30 @@ b8 game_initialize(game* game_inst){
     return TRUE;
 }
 
-b8 game_update(game* game_inst, f32 delta_time){
+b8 Game::Update(f32 delta_time) {
     static u64 alloc_count = 0;
     u64 prev_alloc_count = alloc_count;
     if (input_is_key_up(KEY_M) && input_was_key_down(KEY_M)) {
         KDEBUG("Allocations: %llu (%llu this frame)", alloc_count, alloc_count - prev_alloc_count);
     }
 
-    game_state* state = (game_state*)game_inst->state;
+    // game_state* state = (game_state*)game_inst->state;
 
     // HACK: temp hack to move camera around.
     if (input_is_key_down(KEY_A) || input_is_key_down(KEY_LEFT)) {
-        camera_yaw(state, 1.0f * delta_time);
+        camera_yaw(1.0f * delta_time);
     }
 
     if (input_is_key_down(KEY_D) || input_is_key_down(KEY_RIGHT)) {
-        camera_yaw(state, -1.0f * delta_time);
+        camera_yaw(-1.0f * delta_time);
     }
 
     if (input_is_key_down(KEY_UP)) {
-        camera_pitch(state, 1.0f * delta_time);
+        camera_pitch(1.0f * delta_time);
     }
 
     if (input_is_key_down(KEY_DOWN)) {
-        camera_pitch(state, -1.0f * delta_time);
+        camera_pitch(-1.0f * delta_time);
     }
 
     f32 temp_move_speed = 50.0f;
@@ -97,7 +70,7 @@ b8 game_update(game* game_inst, f32 delta_time){
     }
 
     if (input_is_key_down(KEY_E)) {
-        vec3 right =  state->view.right();
+        vec3 right = state->view.right();
         velocity = velocity + right;
     }
 
@@ -123,22 +96,42 @@ b8 game_update(game* game_inst, f32 delta_time){
     if (input_is_key_up(KEY_T) && input_was_key_down(KEY_T)) {
         KDEBUG("Swapping texture!");
         event_context context = {};
-        event_fire(EVENT_CODE_DEBUG0, game_inst, context);
+        //event_fire(EVENT_CODE_DEBUG0, game_inst, context);
     }
     // TODO: end temp
 
-    recalculate_view_matrix(state);
+    recalculate_view_matrix();
 
     // HACK: This should not be available outside the engine.
-    //TODO: Commented to quit warmings
+    // TODO: Commented to quit warmings
     renderer_set_view(state->view);
 
     return TRUE;
 }
 
-b8 game_render(game* game_inst, f32 delta_time){
-    return TRUE;
+void Game::camera_yaw(f32 amount) {
+    state->camera_euler.y += amount;
+    state->camera_view_dirty = true;
 }
 
-void game_on_resize(game* game_inst, u32 width, u32 heigth){
+void Game::camera_pitch(f32 amount) {
+    state->camera_euler.x += amount;
+
+    // Clamp to avoid Gimball lock.
+    f32 limit = deg_to_rad(89.0f);
+    state->camera_euler.x = KCLAMP(state->camera_euler.x, -limit, limit);
+
+    state->camera_view_dirty = true;
+}
+
+void Game::recalculate_view_matrix() {
+    if (state->camera_view_dirty) {
+        mat4 rotation = mat4::euler_xyz(state->camera_euler.x, state->camera_euler.y, state->camera_euler.z);
+        mat4 translation = mat4::translation(state->camera_position);
+
+        state->view = mat4::multiply(rotation, translation);
+        state->view = state->view.inverse();
+
+        state->camera_view_dirty = false;
+    }
 }

@@ -1,11 +1,12 @@
 #pragma once
 #include "defines.h"
 
-class clock{
+class Clock {
     f64 start_time;
     f64 elapsed;
-    public:
-    clock();
+
+   public:
+    Clock();
 
     // Updates the provided clock. Should be called just before checking elapsed time.
     // Has no effect on non-started clocks.

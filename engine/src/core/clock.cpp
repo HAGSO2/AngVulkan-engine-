@@ -2,9 +2,9 @@
 
 #include "platform/platform.h"
 
-clock::clock(): start_time{0}, elapsed{0}{};
+Clock::Clock(): start_time{0}, elapsed{0}{};
 
-f64 clock::clock_update() {
+f64 Clock::clock_update() {
     if (start_time != 0) {
         elapsed = platform_get_absolute_time() - start_time;
         return elapsed;
@@ -12,11 +12,11 @@ f64 clock::clock_update() {
     return 0;
 }
 
-void clock::clock_start() {
+void Clock::clock_start() {
     start_time = platform_get_absolute_time();
     elapsed = 0;
 }
 
-void clock::clock_stop() {
+void Clock::clock_stop() {
     start_time = 0;
 }

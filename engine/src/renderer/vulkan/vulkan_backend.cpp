@@ -64,7 +64,7 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
     context.allocator = 0;
 
     // Application size
-    application_get_framebuffer_size(&cached_framebuffer_width, &cached_framebuffer_height);
+    //application_get_framebuffer_size(&cached_framebuffer_width, &cached_framebuffer_height);
     context.framebuffer_width = (cached_framebuffer_width != 0) ? cached_framebuffer_width : 800;
     context.framebuffer_height = (cached_framebuffer_height != 0) ? cached_framebuffer_height : 600;
     cached_framebuffer_width = 0;
