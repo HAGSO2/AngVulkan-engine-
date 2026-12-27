@@ -124,3 +124,16 @@ b8 event_fire(u16 code, void* sender, event_context context) {
     // Not found.
     return FALSE;
 }
+
+void event_debug(u16 code){
+    if (state.registered[code].events.size() == 0){
+        KDEBUG("No events here");
+        return;
+    }
+    KDEBUG("There's %d events in %d",state.registered[code].events.size(), code);
+    for(u64 i = 0; i < state.registered[code].events.size(); ++i) {
+        registered_event* e = state.registered[code].events[i];
+        KDEBUG("Pointer to listener: %p",e->listener);
+        KDEBUG("Pointer to callback: %p",e->callback);
+    }
+}

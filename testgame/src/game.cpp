@@ -96,7 +96,7 @@ b8 Game::Update(f32 delta_time) {
     if (input_is_key_up(KEY_T) && input_was_key_down(KEY_T)) {
         KDEBUG("Swapping texture!");
         event_context context = {};
-        //event_fire(EVENT_CODE_DEBUG0, game_inst, context);
+        event_fire(EVENT_CODE_DEBUG0, 0, context);
     }
     // TODO: end temp
 

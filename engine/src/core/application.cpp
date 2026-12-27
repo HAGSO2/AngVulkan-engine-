@@ -149,14 +149,14 @@ b8 Application::run() {
 
     state.is_running = FALSE;
 
+    renderer_shutdown();
+
     // Shutdown event system.
     event_unregister(EVENT_CODE_APPLICATION_QUIT, this, application_on_event);
     event_unregister(EVENT_CODE_KEY_PRESSED, this, application_on_key);
     event_unregister(EVENT_CODE_KEY_RELEASED, this, application_on_key);
     event_shutdown();
     input_shutdown();
-
-    renderer_shutdown();
 
     platform_shutdown(&state.platform);
 
