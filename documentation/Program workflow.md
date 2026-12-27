@@ -45,7 +45,7 @@ $\color{red}{\text{Temporal definition made by the engine, DANGER!}}$
 7. Create renderpass - `vulkan_renderpass_create(...)` -> `context.main_renderpass`
 8. Create command buffers
 9. Sync objects
-10. Create shaders - `vulkan_object_shader_create(...)` -> `context.object_shader`
+10. Create shaders - `vulkan_material_shader_create(...)` -> `context.object_shader`
     * Create pipeline
     
 $\color{red}{\text{Temporal definition made by the engine, DANGER!}}$
@@ -98,12 +98,12 @@ $\color{red}{\text{Temporal definition made by the engine, DANGER!}}$
 
 ## Update globar state
 @ `vulkan_backend.cpp` : `vulkan_renderer_update_global_state(...)`
-1. **Object shader use** - `vulkan_object_shader_use(...)` -> `context.object_shader`
+1. **Object shader use** - `vulkan_material_shader_use(...)` -> `context.object_shader`
 2. Set shader projection and view
-3. **Object shader update** - `vulkan_object_shader_update_global_state(...)` -> `context.object_shader`
+3. **Object shader update** - `vulkan_material_shader_update_global_state(...)` -> `context.object_shader`
 
 ### Object shader use
-@ `vulkan_object_shader.cpp` : `vulkan_object_shader_use(...)`
+@ `vulkan_material_shader.cpp` : `vulkan_material_shader_use(...)`
 1. Get image index
 2. Bind pipeline - `vulkan_pipeline_bind(&context->graphics_command_buffers[image_index], VK_PIPELINE_BIND_POINT_GRAPHICS, &shader->pipeline);`
 
@@ -112,7 +112,7 @@ $\color{red}{\text{Temporal definition made by the engine, DANGER!}}$
 1. Bind pipeline
 
 ### Object shader use
-@ `vulkan_backend.cpp` : `vulkan_object_shader_update_global_state(...)`
+@ `vulkan_backend.cpp` : `vulkan_material_shader_update_global_state(...)`
 1. Get image index, command_buffer and global descriptor
 2. Check descriptor not updated
 	1. Copy data to the buffer
