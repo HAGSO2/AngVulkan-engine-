@@ -18,6 +18,15 @@ b8 strings_equal(const char* str0, const char* str1) {
     return strcmp(str0, str1) == 0;
 }
 
+// Case-insensitive string comparison. True if the same, otherwise false.
+b8 strings_equali(const char* str0, const char* str1) {
+#if defined(__GNUC__)
+    return strcasecmp(str0, str1) == 0;
+#elif (defined _MSC_VER)
+    return _strcmpi(str0, str1) == 0;
+#endif
+}
+
 i32 string_format_v(char* dest, const char* format, va_list arg_ptr) {
     if (dest) {
         char buffer[32000];

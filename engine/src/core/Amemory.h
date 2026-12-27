@@ -29,6 +29,8 @@ typedef enum memory_tag {
 KAPI void memory_system_initialize(u64* memory_requirement, void* state);
 KAPI void memory_system_shutdown(void* state);
 
+KAPI void* Azero_memory(void* block, u64 size);
+
 KAPI void Aallocate(u64 size, memory_tag tag);
 
 KAPI void Afree(void* block, u64 size, memory_tag tag);

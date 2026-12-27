@@ -55,6 +55,10 @@ void memory_system_shutdown(void* state) {
     state_ptr = nullptr;
 }
 
+void* Azero_memory(void* block, u64 size) {
+    return platform_zero_memory(block, size);
+}
+
 void Aallocate(u64 size, memory_tag tag) {
     if (tag == MEMORY_TAG_UNKNOWN) {
         KWARN("kallocate called using MEMORY_TAG_UNKNOWN. Re-class this allocation.");
