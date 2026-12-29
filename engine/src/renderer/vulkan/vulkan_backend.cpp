@@ -57,13 +57,15 @@ void upload_data_range(vulkan_context* context, VkCommandPool pool, VkFence fenc
 }
 
 #pragma region Initialize
-b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* application_name, const char* engine_name, struct platform_state* plat_state, vulkan_options* opt) {
+b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* application_name, const char* engine_name, struct platform_state* plat_state, vulkan_options* opt, u32 w, u32 h) {
     // Function pointers
     context.find_memory_index = find_memory_index;
 
     context.allocator = 0;
 
     // Application size
+    cached_framebuffer_width = w;
+    cached_framebuffer_height = h;
     //application_get_framebuffer_size(&cached_framebuffer_width, &cached_framebuffer_height);
     context.framebuffer_width = (cached_framebuffer_width != 0) ? cached_framebuffer_width : 800;
     context.framebuffer_height = (cached_framebuffer_height != 0) ? cached_framebuffer_height : 600;

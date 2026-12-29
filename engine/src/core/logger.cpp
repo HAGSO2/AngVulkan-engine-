@@ -64,7 +64,6 @@ void log_output(log_level level, const char* message, ...) {
     // which is the type GCC/Clang's va_start expects.
     __builtin_va_list arg_ptr;
     va_start(arg_ptr, message);
-    //TODO:Check
     string_format_v(formatted, message, arg_ptr);
     va_end(arg_ptr);
 

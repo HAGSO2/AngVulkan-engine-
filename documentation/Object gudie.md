@@ -1,25 +1,55 @@
 # Why objects?
 To make use of C++, to structurize, encapsulate different behaveours. To make easier the comprehension of the vulkan renderer. 
-## Quick resume
+
 Make all both posible and logical changes to structs and convert them into classes encapsulating all methods.
+
 ### Which objects?
 * Core
     * Application
     * Input
     * Event
     * Clock
-    * Logger
+* Renderer
+    * Generic renderer
+    * All its parts
+    * Vulkan renderer
+    * All its parts
+
 ### Which objects NOT?
 * Platform
+* Logger
 
 
 # Application / Game
-En entry.cpp se ejecuta la función del motor entry(void). Esta función ejecuta la creación del juego, la aplicación y la posterior application run.
-* Para la creación del juego, se ejecuta una función del cliente que ajusta los métodos del juego
-* Para iniciar la aplicación y correrla, lo hace solo.
+@ `engine/src/core/application.h/cpp` : `game/src/game.h/cpp`
+The program starts from entry.cpp from the game folder. Then executes entrance() function of the engine that calls create_game(). This function must return a pointer to a application or some inherritanced class. The virtual functions of applications will be defined by the user. The general behaveour of the application will execute all this functions when they should be called eventually.
 
-Es decir, que ahora application y game son cosas diferentes. ¿Cómo me gustaría?
-Game dentro de Aplicación
+## Application based functions
+```C++
+    // Used to initialize all applications systems
+    b8 initialize();
+    // Used to execute application loop.
+    b8 run();
+
+    // Event handlers
+    virtual b8 on_event(u16 code, void* sender, void* listener_inst, event_context context);
+    virtual b8 on_key_down(u16 key_code);
+    virtual b8 on_key_up(u16 key_code);
+    virtual b8 on_resized(u16 width, u16 height);
+```
+
+## Pure virtual application functions
+```C++
+    // Called at the start of the program
+    virtual b8 Init() = 0;
+    // TODO: Control time to execute it on a smooth thread
+    // Called before each frame to update logic. False return will end the game
+    virtual b8 Update(f32 delta_time) = 0;
+    // Called before rendering a frame. False return will end the game
+    virtual b8 Draw(f32 delta_time) = 0;
+    // Called at the end of the program
+    virtual void Shutdown() = 0;
+```
 
 # Renderer
 El renderer es estático y parte de ésta definición:

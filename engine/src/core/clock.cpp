@@ -4,7 +4,7 @@
 
 Clock::Clock(): start_time{0}, elapsed{0}{};
 
-f64 Clock::clock_update() {
+f64 Clock::update() {
     if (start_time != 0) {
         elapsed = platform_get_absolute_time() - start_time;
         return elapsed;
@@ -12,11 +12,11 @@ f64 Clock::clock_update() {
     return 0;
 }
 
-void Clock::clock_start() {
+void Clock::start() {
     start_time = platform_get_absolute_time();
     elapsed = 0;
 }
 
-void Clock::clock_stop() {
+void Clock::stop() {
     start_time = 0;
 }

@@ -39,7 +39,7 @@ clean: # clean build directory
 	rm -rf $(BUILD_DIR)/$(ASSEMBLY)
 	rm -rf $(OBJ_DIR)/$(ASSEMBLY)
 
-$(OBJ_DIR)/%.c.o: %.c # compile .c to .c.o object
+$(OBJ_DIR)/%.cpp.o: %.cpp # compile .c to .c.o object
 	@echo	$<...
 	@$(CXX) $< $(COMPILER_FLAGS) -c -o $@ $(DEFINES) $(INCLUDE_FLAGS)
 

@@ -131,7 +131,7 @@ b8 event_on_debug_event(u16 code, void* sender, void* listener_inst, event_conte
 }
 // TODO: end temp
 
-b8 renderer_initialize(const char* application_name, const char* engine_name, struct platform_state* plat_state, vulkan_options* opt) {
+b8 renderer_initialize(const char* application_name, const char* engine_name, struct platform_state* plat_state, vulkan_options* opt, u32 w, u32 h) {
     state_ptr = new renderer_system_state{0};
 
     // TODO: temp
@@ -145,7 +145,7 @@ b8 renderer_initialize(const char* application_name, const char* engine_name, st
     renderer_backend_create(RENDERER_BACKEND_TYPE_VULKAN, plat_state, &state_ptr->backend);
     state_ptr->backend.frame_number = 0;
 
-    if (!state_ptr->backend.initialize(&state_ptr->backend, application_name, engine_name, plat_state, opt)) {
+    if (!state_ptr->backend.initialize(&state_ptr->backend, application_name, engine_name, plat_state, opt, w , h)) {
         KFATAL("Renderer backend failed to initialize. Shutting down.");
         return FALSE;
     }

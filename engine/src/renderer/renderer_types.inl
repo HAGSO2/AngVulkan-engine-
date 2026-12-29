@@ -40,7 +40,7 @@ typedef struct renderer_backend {
     // Pointers to default textures.
     texture* default_diffuse = nullptr;
 
-    b8 (*initialize)(struct renderer_backend* backend, const char* application_name, const char* engine_name, struct platform_state* plat_state, vulkan_options* opt);
+    b8 (*initialize)(struct renderer_backend* backend, const char* application_name, const char* engine_name, struct platform_state* plat_state, vulkan_options* opt, u32 w, u32 h);
 
     void (*shutdown)(struct renderer_backend* backend);
 
@@ -54,15 +54,14 @@ typedef struct renderer_backend {
 
     void (*update_object)(geometry_render_data data);
 
-
     void (*create_texture)(
-        const char* name, 
-        b8 auto_release, 
-        i32 width, 
-        i32 height, 
-        i32 channel_count, 
-        const u8* pixels, 
-        b8 has_transparency, 
+        const char* name,
+        b8 auto_release,
+        i32 width,
+        i32 height,
+        i32 channel_count,
+        const u8* pixels,
+        b8 has_transparency,
         struct texture* out_texture);
     void (*destroy_texture)(struct texture* texture);
 } renderer_backend;

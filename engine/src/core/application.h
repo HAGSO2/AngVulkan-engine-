@@ -34,7 +34,7 @@ typedef struct application_config {
 
     // Renderer options
     vulkan_options* vlk_opt;
-    // application_config(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine) : 
+    // application_config(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine) :
     // start_pos_x{start_pos_x}, start_pos_y{start_pos_y}, start_width{start_width}, start_height{start_height}, name{name}, engine{engine}, vlk_opt{0} {};
 } application_config;
 
@@ -66,11 +66,10 @@ class KAPI Application {
     Application(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine);
     virtual ~Application() = default;
 
+    // Used to initialize all applications systems
     b8 initialize();
-
+    // Used to execute application loop.
     b8 run();
-    void StopApplication() { state.is_running = FALSE; }
-    // b8 TestScreenSize(u16 width, u16 height) { return (width != app_state.width || height != app_state.height); }
 
     // Event handlers
     virtual b8 on_event(u16 code, void* sender, void* listener_inst, event_context context);
@@ -79,11 +78,18 @@ class KAPI Application {
     virtual b8 on_resized(u16 width, u16 height);
 
    protected:
+    // Called at the start of the program
     virtual b8 Init() = 0;
+    // TODO: Control time to execute it on a smooth thread
+    // Called before each frame to update logic. False return will end the game
     virtual b8 Update(f32 delta_time) = 0;
+    // Called before rendering a frame. False return will end the game
     virtual b8 Draw(f32 delta_time) = 0;
+    // Called at the end of the program
     virtual void Shutdown() = 0;
 
+    void StopApplication() { state.is_running = FALSE; }
+
    private:
-    void application_get_framebuffer_size(u32* width, u32* height);
+    void get_framebuffer_size(u32* width, u32* height);
 };

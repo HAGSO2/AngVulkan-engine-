@@ -33,7 +33,7 @@ b8 application_on_resized(u16 code, void* sender, void* listener_inst, event_con
 //     // app_state.height = game_inst->app_config.start_height;
 // }
 
-Application::Application(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine) : state{0}, config{start_pos_x, start_pos_y, start_width, start_height, name, engine, nullptr}, clock{Clock()} {}
+Application::Application(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine) : state{FALSE, FALSE, 0, start_width, start_height, 0}, config{start_pos_x, start_pos_y, start_width, start_height, name, engine, nullptr}, clock{Clock()} {}
 
 b8 Application::initialize() {
     // config = application_config(start_pos_x, start_pos_y, start_width, start_height, name, engine);
@@ -69,7 +69,7 @@ b8 Application::initialize() {
     config.vlk_opt->discrete_gpu = FALSE;
 
     // Renderer startup -> Renderer init()
-    if (!renderer_initialize(config.name.c_str(), config.engine.c_str(), &state.platform, config.vlk_opt)) {
+    if (!renderer_initialize(config.name.c_str(), config.engine.c_str(), &state.platform, config.vlk_opt,state.width, state.height)) {
         KFATAL("Failed to initialize renderer. Aborting application.");
     }
 
@@ -82,8 +82,8 @@ b8 Application::run() {
 
     Init();
 
-    clock.clock_start();
-    state.last_time = clock.clock_update();
+    clock.start();
+    state.last_time = clock.update();
     f64 running_time = 0;
     u8 frame_count = 0;
     f64 target_frame_seconds = 1.0f / 60;
@@ -94,7 +94,7 @@ b8 Application::run() {
 
         if (!state.is_suspended) {
             // Update clock and get delta time.
-            f64 current_time = clock.clock_update();
+            f64 current_time = clock.update();
             f64 delta = (current_time - state.last_time);
             f64 frame_start_time = platform_get_absolute_time();
 
@@ -155,6 +155,7 @@ b8 Application::run() {
     event_unregister(EVENT_CODE_APPLICATION_QUIT, this, application_on_event);
     event_unregister(EVENT_CODE_KEY_PRESSED, this, application_on_key);
     event_unregister(EVENT_CODE_KEY_RELEASED, this, application_on_key);
+    event_unregister(EVENT_CODE_RESIZED, this, application_on_resized);
     event_shutdown();
     input_shutdown();
 
@@ -163,7 +164,7 @@ b8 Application::run() {
     return TRUE;
 }
 
-void Application::application_get_framebuffer_size(u32* width, u32* height) {
+void Application::get_framebuffer_size(u32* width, u32* height) {
     *width = state.width;
     *height = state.height;
 }
