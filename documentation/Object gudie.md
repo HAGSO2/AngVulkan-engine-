@@ -6,10 +6,10 @@ Make all both posible and logical changes to structs and convert them into class
 ### Which objects?
 * Core
     * Application
-    * Input
-    * Event
+    * ¿Input?
+    * ¿Event?
     * Clock
-* Renderer
+* **Renderer**
     * Generic renderer
     * All its parts
     * Vulkan renderer
@@ -69,3 +69,7 @@ typedef struct renderer_system_state {
 // Backend render context.
 static renderer_system_state* state_ptr = 0;
 ```
+
+How the render is initialized? Need a width and height?
+**A render by camera or a render for all?** It will be easy to change player's camera to or even render the scene from other camera at other point. However if the developer will want at least 2 views in the same scene, like a security camera, it will be needed to have a render to view all from player's camera and other to see what the security cam is recording.
+Will be exportable from a render class, images from both vulkan and OpenGl image texture?

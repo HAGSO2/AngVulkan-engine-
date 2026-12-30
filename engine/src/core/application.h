@@ -5,6 +5,7 @@
 #include "core/clock.h"
 #include "core/event.h"
 #include "core/input.h"
+#include "systems/texture_system.h"
 
 #include "config/renderer_options.h"
 
@@ -37,12 +38,6 @@ typedef struct application_config {
     // application_config(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine) :
     // start_pos_x{start_pos_x}, start_pos_y{start_pos_y}, start_width{start_width}, start_height{start_height}, name{name}, engine{engine}, vlk_opt{0} {};
 } application_config;
-
-// KAPI b8 application_create(struct game* game_inst);
-
-// KAPI b8 application_run();
-
-// void application_get_framebuffer_size(u32* width, u32* height);
 
 class KAPI Application {
     typedef struct application_state {

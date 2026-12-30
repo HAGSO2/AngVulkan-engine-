@@ -144,6 +144,7 @@ typedef struct vulkan_pipeline {
 typedef struct vulkan_descriptor_state {
     // One per frame
     u32 generations[VULKAN_MAX_SWAPCHAIN_IMAGES];
+    u32 ids[VULKAN_MAX_SWAPCHAIN_IMAGES];
 } vulkan_descriptor_state;
 
 #define VULKAN_MATERIAL_SHADER_DESCRIPTOR_COUNT 2
@@ -186,7 +187,8 @@ typedef struct vulkan_material_shader {
     vulkan_material_shader_object_state object_states[VULKAN_MATERIAL_MAX_OBJECT_COUNT];
 
     // Pointers to default textures.
-    texture* default_diffuse;
+    //texture* default_diffuse;
+    Texture_system* texture_system;
 
     vulkan_pipeline pipeline;
 

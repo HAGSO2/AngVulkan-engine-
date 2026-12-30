@@ -6,7 +6,7 @@
 
 typedef struct test_entry{
     PFN_test func;
-    char* desc;
+    const char* desc;
 } test_entry;
 
 static vector<test_entry*> tests;
@@ -15,7 +15,7 @@ void test_manager_init() {
     tests = vector<test_entry*>();
 }
 
-void test_manager_register_test(u8 (*PFN_test)(), char* desc){
+void test_manager_register_test(u8 (*PFN_test)(), const char* desc){
     test_entry* e = new test_entry{};
     e->func = PFN_test;
     e->desc = desc;
@@ -32,13 +32,13 @@ void test_manager_run_tests(){
 
     Clock total_time = Clock();
     Clock test_time = Clock();
-    total_time.clock_start();
+    total_time.start();
 
     for(u32 i = 0; i < count; ++i){
-        test_time.clock_start();
+        test_time.start();
         u8 result = tests[i]->func();
-        f64 elapsed = test_time.clock_update();
-        test_time.clock_stop();
+        f64 elapsed = test_time.update();
+        test_time.stop();
 
         if(result == TRUE){
             ++passed;
@@ -50,10 +50,10 @@ void test_manager_run_tests(){
         }
         char status[20];
         string_format(status, failed ? "*** %d FAILED ***" : "SUCCESS", failed);
-        f64 telapsed = total_time.clock_update();
+        f64 telapsed = total_time.update();
         KINFO("Executed %d of %d (skipped %d) %s (%.6f sec / %.6f sec total)", i + 1, count, skipped, status, elapsed, telapsed);
     }
 
-    total_time.clock_stop();
+    total_time.stop();
     KINFO("Results: %d passed, %d failed, %d skipped.", passed, failed, skipped);
 }

@@ -3,6 +3,10 @@
 #include <string.h>
 #include <stdio.h>
 
+#ifndef _MSC_VER
+#include <strings.h>
+#endif
+
 u64 string_length(const char* str) {
     return strlen(str);
 }

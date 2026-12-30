@@ -11,20 +11,32 @@ struct Material {
     u32 reference_count;
 };
 
-u8 hashtable_should_create_and_destroy(){
+u8 hashtable_should_create_and_destroy() {
     constexpr u32 capacidad = 64;
     constexpr u32 id_invalido = 0xFFFFFFFF;
- 
+
     // 1. Tabla de valores. El vector es el dueño de la memoria
     //    y debe vivir al menos tanto como la tabla.
     std::vector<Material> memoria(capacidad);
     HashTable<Material> materiales(memoria.data(), capacidad);
 
-    expect_should_not_be(0, materiales.get_memory());
+    materiales.fill({id_invalido, 0});
+
+    materiales.set("piedra", {1, 1});
+    materiales.set("madera", {2, 1});
+
+    Material piedra = materiales.get("piedra");
+
+    expect_should_be(1, piedra.id);
+    piedra.reference_count++;
+    expect_should_not_be(piedra.reference_count, materiales.get("piedra").reference_count);
+
+    Material* madera = materiales.get_memory("madera");
+    madera->reference_count++;
+    expect_should_be(madera->reference_count++, materiales.get("madera").reference_count);
 
     materiales.clear();
-    expect_should_be(0, materiales.get_memory());
-    
+
     return TRUE;
 }
 
@@ -34,7 +46,7 @@ u8 hashtable_should_create_and_destroy(){
 //     u64 memory[3];
 
 //     Hashtable<u64> materiales(memory, element_count);
-    
+
 //     hashtable_create(element_size, element_count, memory, FALSE, &table);
 
 //     expect_should_not_be(0, table.memory);
@@ -204,7 +216,7 @@ u8 hashtable_should_create_and_destroy(){
 //     hashtable_get_ptr(&table, "test1", (void**)&get_testval_1);
 //     expect_should_be(testval1->b_value, get_testval_1->b_value);
 //     expect_should_be(testval1->u_value, get_testval_1->u_value);
-    
+
 //     // Unset it
 //     result = hashtable_set_ptr(&table, "test1", 0);
 //     expect_to_be_true(result);
@@ -237,7 +249,7 @@ u8 hashtable_should_create_and_destroy(){
 //     expect_should_be(3, table.element_count);
 
 //     TDEBUG("The following 2 error messages are intentional.");
-    
+
 //     ht_test_struct t;
 //     t.b_value = TRUE;
 //     t.u_value = 63;
@@ -273,7 +285,7 @@ u8 hashtable_should_create_and_destroy(){
 //     expect_should_be(3, table.element_count);
 
 //     TDEBUG("The following 2 error messages are intentional.");
-    
+
 //     ht_test_struct t;
 //     ht_test_struct* testval1 = &t;
 //     testval1->b_value = TRUE;
@@ -315,7 +327,7 @@ u8 hashtable_should_create_and_destroy(){
 //     testval1->u_value = 63;
 //     testval1->f_value = 3.1415f;
 //     hashtable_set_ptr(&table, "test1", (void**)&testval1);
-    
+
 //     ht_test_struct* get_testval1 = 0;
 //     hashtable_get_ptr(&table, "test1", (void**)&get_testval1);
 //     expect_should_be(testval1->b_value, get_testval1->b_value);
@@ -342,7 +354,7 @@ u8 hashtable_should_create_and_destroy(){
 //     return TRUE;
 // }
 
-void hashtable_register_tests(){
+void hashtable_register_tests() {
     test_manager_register_test(hashtable_should_create_and_destroy, "Hashtable should create and destroy");
     // test_manager_register_test(hashtable_should_set_and_get_successfully, "Hashtable should set and get");
     // test_manager_register_test(hashtable_should_set_and_get_ptr_successfully, "Hashtable should set and get pointer");

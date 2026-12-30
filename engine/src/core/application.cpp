@@ -33,7 +33,9 @@ b8 application_on_resized(u16 code, void* sender, void* listener_inst, event_con
 //     // app_state.height = game_inst->app_config.start_height;
 // }
 
-Application::Application(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine) : state{FALSE, FALSE, 0, start_width, start_height, 0}, config{start_pos_x, start_pos_y, start_width, start_height, name, engine, nullptr}, clock{Clock()} {}
+Application::Application(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine)
+    : state{FALSE, FALSE, 0, start_width, start_height, 0}, config{start_pos_x, start_pos_y, start_width, start_height, name, engine, nullptr}, clock{Clock()}
+{}
 
 b8 Application::initialize() {
     // config = application_config(start_pos_x, start_pos_y, start_width, start_height, name, engine);
@@ -69,7 +71,7 @@ b8 Application::initialize() {
     config.vlk_opt->discrete_gpu = FALSE;
 
     // Renderer startup -> Renderer init()
-    if (!renderer_initialize(config.name.c_str(), config.engine.c_str(), &state.platform, config.vlk_opt,state.width, state.height)) {
+    if (!renderer_initialize(config.name.c_str(), config.engine.c_str(), &state.platform, config.vlk_opt, state.width, state.height)) {
         KFATAL("Failed to initialize renderer. Aborting application.");
     }
 
@@ -79,7 +81,6 @@ b8 Application::initialize() {
 }
 
 b8 Application::run() {
-
     Init();
 
     clock.start();

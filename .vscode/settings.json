@@ -41,6 +41,11 @@
       "backgroundColor": "rgba(0,0,0,0)"
     },
     {
+      "text":"CHECK:",
+      "color": "#ff6600",
+      "backgroundColor": "rgba(0,0,0,0)"
+    },
+    {
       "text": "NOTE:",
       "color": "green",
       "backgroundColor": "rgba(0,0,0,0)"

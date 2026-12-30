@@ -10,9 +10,9 @@
 
 #define BUILTIN_SHADER_NAME_OBJECT "Builtin.MaterialShader"
 
-b8 vulkan_material_shader_create(vulkan_context* context, texture* default_diffuse, vulkan_material_shader* out_shader) {
+b8 vulkan_material_shader_create(vulkan_context* context, Texture_system* texture_system, vulkan_material_shader* out_shader) {
     // Take a copy of the default texture pointers.
-    out_shader->default_diffuse = default_diffuse;
+    out_shader->texture_system = texture_system;
 
     // Shader module init per stage.
     char stage_type_strs[MATERIAL_SHADER_STAGE_COUNT][5] = {"vert", "frag"};
@@ -322,11 +322,12 @@ void vulkan_material_shader_update_object(vulkan_context* context, struct vulkan
     for (u32 sampler_index = 0; sampler_index < sampler_count; ++sampler_index) {
         texture* t = data.textures[sampler_index];
         u32* descriptor_generation = &object_state->descriptor_states[descriptor_index].generations[image_index];
+        u32* descriptor_id = &object_state->descriptor_states[descriptor_index].ids[image_index];
 
         // If the texture hasn't been loaded yet, use the default.
         // TODO: Determine which use the texture has and pull appropriate default based on that.
         if (t->generation == INVALID_ID) {
-            t = shader->default_diffuse;
+            t = shader->texture_system->system_get_default_texture();
 
             // Reset the descriptor generation if using the default texture.
             *descriptor_generation = INVALID_ID;

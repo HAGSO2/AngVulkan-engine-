@@ -6,6 +6,7 @@
 #include "config/renderer_options.h"
 #include "math/kmath.h"
 #include "resources/resource_types.h"
+#include "systems/texture_system.h"
 
 typedef enum renderer_backend_type {
     RENDERER_BACKEND_TYPE_VULKAN,
@@ -33,12 +34,13 @@ typedef struct geometry_render_data {
     texture* textures[16] = {};
 } geometry_render_data;
 
+class Texture_system;
+
 typedef struct renderer_backend {
     struct platform_state* plat_state;
     u64 frame_number;
 
-    // Pointers to default textures.
-    texture* default_diffuse = nullptr;
+    Texture_system* texture_system = nullptr;
 
     b8 (*initialize)(struct renderer_backend* backend, const char* application_name, const char* engine_name, struct platform_state* plat_state, vulkan_options* opt, u32 w, u32 h);
 
@@ -56,7 +58,6 @@ typedef struct renderer_backend {
 
     void (*create_texture)(
         const char* name,
-        b8 auto_release,
         i32 width,
         i32 height,
         i32 channel_count,

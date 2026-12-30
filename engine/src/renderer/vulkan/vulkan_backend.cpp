@@ -226,7 +226,7 @@ b8 vulkan_renderer_backend_initialize(renderer_backend* backend, const char* app
     // vulkan_fence_create(context, TRUE, &context.imgAvailableFence);
 
     // Create builtin shaders
-    if (!vulkan_material_shader_create(&context, backend->default_diffuse, &context.object_shader)) {
+    if (!vulkan_material_shader_create(&context, backend->texture_system, &context.object_shader)) {
         KERROR("Error loading built-in basic_lighting shader.");
         return false;
     }
@@ -808,7 +808,7 @@ b8 create_buffers(vulkan_context* context) {
 
 #pragma region Create Textures
 
-void vulkan_renderer_create_texture(const char* name, b8 auto_release, i32 width, i32 height, i32 channel_count, const u8* pixels, b8 has_transparency, texture* out_texture) {
+void vulkan_renderer_create_texture(const char* name, i32 width, i32 height, i32 channel_count, const u8* pixels, b8 has_transparency, texture* out_texture) {
     out_texture->width = width;
     out_texture->height = height;
     out_texture->channel_count = channel_count;
