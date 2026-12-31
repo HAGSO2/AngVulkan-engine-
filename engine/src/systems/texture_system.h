@@ -26,12 +26,14 @@ class Texture_system {
     Texture_system(u32 size);
     ~Texture_system();
 
+    b8 system_initialize();
+
     texture* system_acquire(const char* name, b8 auto_release);
     void system_release(const char* name);
 
     texture* system_get_default_texture();
 
    private:
-    b8 create_default_texture();
     b8 load_texture(const char* texture_name, texture* t);
+    b8 create_default_texture();
 };

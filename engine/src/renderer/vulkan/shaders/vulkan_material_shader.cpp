@@ -334,7 +334,7 @@ void vulkan_material_shader_update_object(vulkan_context* context, struct vulkan
         }
 
         // Check if the descriptor needs updating first.
-        if (t && (*descriptor_generation != t->generation || *descriptor_generation == INVALID_ID)) {
+        if (t && (*descriptor_id != t->id || *descriptor_generation != t->generation || *descriptor_generation == INVALID_ID)) {
             vulkan_texture_data* internal_data = (vulkan_texture_data*)t->internal_data;
 
             // Assign view and sampler.
@@ -342,7 +342,8 @@ void vulkan_material_shader_update_object(vulkan_context* context, struct vulkan
             image_infos[sampler_index].imageView = internal_data->image.view;
             image_infos[sampler_index].sampler = internal_data->sampler;
 
-            VkWriteDescriptorSet descriptor = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+            VkWriteDescriptorSet descriptor = {};
+            descriptor.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
             descriptor.dstSet = object_descriptor_set;
             descriptor.dstBinding = descriptor_index;
             descriptor.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
@@ -355,6 +356,7 @@ void vulkan_material_shader_update_object(vulkan_context* context, struct vulkan
             // Sync frame generation if not using a default texture.
             if (t->generation != INVALID_ID) {
                 *descriptor_generation = t->generation;
+                *descriptor_id = t->id;
             }
             descriptor_index++;
         }
@@ -378,6 +380,7 @@ b8 vulkan_material_shader_acquire_resources(vulkan_context* context, struct vulk
     for (u32 i = 0; i < VULKAN_MATERIAL_SHADER_DESCRIPTOR_COUNT; ++i) {
         for (u32 j = 0; j < context->swapchain.image_count; ++j) {
             object_state->descriptor_states[i].generations[j] = INVALID_ID;
+            object_state->descriptor_states[i].ids[j] = INVALID_ID;
         }
     }
 
@@ -414,6 +417,7 @@ void vulkan_material_shader_release_resources(vulkan_context* context, struct vu
     for (u32 i = 0; i < VULKAN_MATERIAL_SHADER_DESCRIPTOR_COUNT; ++i) {
         for (u32 j = 0; j < context->swapchain.image_count; ++j) {
             object_state->descriptor_states[i].generations[j] = INVALID_ID;
+            object_state->descriptor_states[i].ids[j] = INVALID_ID;
         }
     }
 

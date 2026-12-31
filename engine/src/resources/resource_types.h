@@ -8,6 +8,6 @@ typedef struct texture {
     b8 has_transparency;
     u32 generation;
     void* internal_data = {};
-    texture(){};
+    texture(): id{0}, width{0}, height{0}, channel_count{0}, has_transparency{0}, generation{0}, internal_data{nullptr}{};
     texture(u32 i, u32 gene): id{i}, generation{gene}{};
 } texture;

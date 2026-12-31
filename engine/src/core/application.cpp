@@ -115,7 +115,11 @@ b8 Application::run() {
             // TODO: refactor packet creation
             render_packet packet;
             packet.delta_time = delta;
-            renderer_draw_frame(&packet);  // -> renderer.Draw()
+            if(!renderer_draw_frame(&packet))  // -> renderer.Draw()
+            {
+                state.is_running = FALSE;
+                break;
+            }
 
             // Figure out how long the frame took and, if below
             f64 frame_end_time = platform_get_absolute_time();

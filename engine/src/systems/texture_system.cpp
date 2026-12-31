@@ -10,19 +10,35 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "vendor/stb_image.h"
 
-Texture_system::Texture_system(u32 size) : max_texture_count{size}, default_texture{nullptr}, registered_textures(size, texture(INVALID_ID, INVALID_ID)), registered_references(size, {0}), table(registered_references.data(), size) {
-    // CHECK: All elements of vector are corretly initialized
-
+Texture_system::Texture_system(u32 size) : max_texture_count{size}, default_texture{new texture()}, registered_references(size, {0}), table(registered_references.data(), size) {
     // Fill the hashtable with invalid references to use as a default.
     texture_reference invalid_ref;
     invalid_ref.auto_release = false;
     invalid_ref.handle = INVALID_ID;  // Primary reason for needing default values.
     invalid_ref.reference_count = 0;
-    table.fill(invalid_ref);
 
-    if (!create_default_texture()) {
-        KWARN("Default texture creation failed!");
+    table.fill(invalid_ref);
+}
+
+b8 Texture_system::system_initialize() {
+    registered_textures = vector<texture>(max_texture_count, texture(INVALID_ID, INVALID_ID));
+
+    return create_default_texture();
+}
+
+Texture_system::~Texture_system() {
+    for (int i = 0; i < max_texture_count; ++i) {
+        texture* t = &registered_textures[i];
+        if (t->generation != INVALID_ID) {
+            renderer_destroy_texture(t);
+        }
     }
+    registered_references.clear();
+
+    if (default_texture != nullptr)
+        renderer_destroy_texture(default_texture);
+
+    delete default_texture;
 }
 
 b8 Texture_system::create_default_texture() {
@@ -60,21 +76,6 @@ b8 Texture_system::create_default_texture() {
     return TRUE;
 }
 
-Texture_system::~Texture_system() {
-    for (int i = 0; i < max_texture_count; ++i) {
-        texture t = registered_textures[i];
-        if (t.generation != INVALID_ID) {
-            renderer_destroy_texture(&t);
-        }
-    }
-    registered_references.clear();
-
-    if (default_texture != nullptr)
-        renderer_destroy_texture(default_texture);
-
-    delete default_texture;
-}
-
 texture* Texture_system::system_acquire(const char* name, b8 auto_release) {
     if (strings_equali(name, DEFAULT_TEXTURE_NAME)) {
         KWARN("texture_system_acquire called for default texture. Use texture_system_get_default_texture for texture 'default'.");
@@ -88,31 +89,28 @@ texture* Texture_system::system_acquire(const char* name, b8 auto_release) {
     ref.reference_count++;
     if (ref.handle == INVALID_ID) {
         // This means no texture exists here. Find a free index first.
-        u32 count = max_texture_count;
-        texture* t = 0;
-        for (u32 i = 0; i < count; ++i) {
+        for (u32 i = 0; i < max_texture_count; ++i) {
             if (registered_textures[i].id == INVALID_ID) {
                 // A free slot has been found. Use its index as the handle.
                 ref.handle = i;
-                t = &registered_textures[i];
                 break;
             }
         }
 
         // Make sure an empty slot was actually found.
-        if (!t || ref.handle == INVALID_ID) {
+        if (ref.handle == INVALID_ID) {
             KFATAL("texture_system_acquire - Texture system cannot hold anymore textures. Adjust configuration to allow more.");
             return 0;
         }
 
         // Create new texture.
-        if (!load_texture(name, t)) {
+        if (!load_texture(name, &registered_textures[ref.handle])) {
             KERROR("Failed to load texture '%s'.", name);
             return 0;
         }
 
         // Also use the handle as the texture id.
-        t->id = ref.handle;
+        registered_textures[ref.handle].id = ref.handle;
         KTRACE("Texture '%s' does not yet exist. Created, and ref_count is now %i.", name, ref.reference_count);
     } else {
         KTRACE("Texture '%s' already exists, ref_count increased to %i.", name, ref.reference_count);
@@ -120,6 +118,7 @@ texture* Texture_system::system_acquire(const char* name, b8 auto_release) {
 
     // Update the entry.
     table.set(name, ref);
+    KDEBUG("Texture aquired pointer: %p", &registered_textures[ref.handle]);
     return &registered_textures[ref.handle];
 }
 
@@ -140,8 +139,7 @@ void Texture_system::system_release(const char* name) {
         // Release texture.
         renderer_destroy_texture(t);
 
-        // Reset the array entry, ensure invalid ids are set.
-        delete t;
+        *t = texture(INVALID_ID, INVALID_ID);
 
         // Reset the reference.
         ref.handle = INVALID_ID;
@@ -170,15 +168,18 @@ b8 Texture_system::load_texture(const char* texture_name, texture* t) {
     string_format(full_file_path, format_str, texture_name, "png");
 
     // Use a temporary texture to load into.
-    texture temp_texture;
+    texture temp_texture = texture();
+    int w, h, channels;
 
     u8* data = stbi_load(
         full_file_path,
-        (i32*)&temp_texture.width,
-        (i32*)&temp_texture.height,
-        (i32*)&temp_texture.channel_count,
+        (i32*)&w,
+        (i32*)&h,
+        (i32*)&channels,
         required_channel_count);
 
+    temp_texture.width = w;
+    temp_texture.height = h;
     temp_texture.channel_count = required_channel_count;
 
     if (data) {
@@ -196,9 +197,9 @@ b8 Texture_system::load_texture(const char* texture_name, texture* t) {
             }
         }
 
-        if (stbi_failure_reason()) {
-            KWARN("load_texture() failed to load file '%s': %s", full_file_path, stbi_failure_reason());
-        }
+        // if (stbi_failure_reason()) {
+        //     KWARN("load_texture() failed to load file '%s': %s", full_file_path, stbi_failure_reason());
+        // }
 
         // Acquire internal texture resources and upload to GPU.
         renderer_create_texture(
@@ -210,14 +211,12 @@ b8 Texture_system::load_texture(const char* texture_name, texture* t) {
             has_transparency,
             &temp_texture);
 
-        // Take a copy of the old texture.
+        /*// Take a copy of the old texture.
         texture old = *t;
 
-        // Assign the temp texture to the pointer.
-        *t = temp_texture;
-
         // Destroy the old texture.
-        renderer_destroy_texture(&old);
+        renderer_destroy_texture(&old);*/
+        *t = temp_texture;
 
         if (current_generation == INVALID_ID) {
             t->generation = 0;
@@ -227,11 +226,11 @@ b8 Texture_system::load_texture(const char* texture_name, texture* t) {
 
         // Clean up data.
         stbi_image_free(data);
-        return true;
+        return TRUE;
     } else {
         if (stbi_failure_reason()) {
             KWARN("load_texture() failed to load file '%s': %s", full_file_path, stbi_failure_reason());
         }
-        return false;
+        return FALSE;
     }
 }

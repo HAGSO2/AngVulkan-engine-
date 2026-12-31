@@ -567,6 +567,7 @@ b8 vulkan_renderer_backend_end_frame(renderer_backend* backend, f32 delta_time) 
     VkPipelineStageFlags flags[1] = {VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
     submit_info.pWaitDstStageMask = flags;
 
+    //CHECK: This fails?, too much time waitting
     VkResult result = vkQueueSubmit(
         context.device.graphics_queue,
         1,
@@ -613,6 +614,7 @@ void vulkan_backend_update_object(geometry_render_data data) {
     vkCmdBindIndexBuffer(command_buffer->handle, context.object_index_buffer.handle, 0, VK_INDEX_TYPE_UINT32);
 
     // Issue the draw.
+    //CHECK: Error happens here!
     vkCmdDrawIndexed(command_buffer->handle, 6, 1, 0, 0, 0);
 
     // TODO: end temporary test code
@@ -913,19 +915,15 @@ void vulkan_renderer_destroy_texture(struct texture* texture) {
 
     if (data) {
         vulkan_image_destroy(&context, &data->image);
-        kzero_memory(&data->image, sizeof(vulkan_image));
+        //kzero_memory(&data->image, sizeof(vulkan_image));
         vkDestroySampler(context.device.logical_device, data->sampler, context.allocator);
-        data->sampler = 0;
+        //data->sampler = 0;
+        delete data;
 
-        vulkan_image_destroy(&context, &data->image);
-
-        kzero_memory(&data->image, sizeof(vulkan_image));
-        vkDestroySampler(context.device.logical_device, data->sampler, context.allocator);
-        data->sampler = 0;
-
-        kfree(texture->internal_data, sizeof(vulkan_texture_data), MEMORY_TAG_TEXTURE);
+        //kfree(texture->internal_data, sizeof(vulkan_texture_data), MEMORY_TAG_TEXTURE);
     }
-    kzero_memory(texture, sizeof(struct texture));
+    //kzero_memory(texture, sizeof(struct texture));
+    texture->internal_data = nullptr;
 }
 
 #pragma endregion

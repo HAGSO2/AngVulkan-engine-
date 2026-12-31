@@ -22,7 +22,7 @@ typedef struct renderer_system_state {
     texture default_texture;
 
     // TODO: temporary
-    texture* test_diffuse = {};
+    texture* test_diffuse = nullptr;
     // TODO: end temporary
     Texture_system* texture_system = nullptr;
 } renderer_system_state;
@@ -44,6 +44,7 @@ b8 event_on_debug_event(u16 code, void* sender, void* listener_inst, event_conte
 
     // Acquire the new texture.
     state_ptr->test_diffuse = state_ptr->texture_system->system_acquire(names[choice], true);
+    KDEBUG("Texture difuse pointer: %p",state_ptr->test_diffuse);
 
     // Release the old texture.
     state_ptr->texture_system->system_release(old_name);
@@ -63,6 +64,7 @@ b8 renderer_initialize(const char* application_name, const char* engine_name, st
 
     // TODO: make this configurable.
     renderer_backend_create(RENDERER_BACKEND_TYPE_VULKAN, plat_state, &state_ptr->backend);
+
     state_ptr->backend.frame_number = 0;
 
     if (!state_ptr->backend.initialize(&state_ptr->backend, application_name, engine_name, plat_state, opt, w, h)) {
@@ -78,12 +80,16 @@ b8 renderer_initialize(const char* application_name, const char* engine_name, st
     state_ptr->view = mat4::translation((vec3){0, 0, -30.0f});
     state_ptr->view = state_ptr->view.inverse();
 
+    if (!state_ptr->texture_system->system_initialize())
+        KWARN("Texture system initialization failed!");
+
     return TRUE;
 }
 
 void renderer_shutdown() {
     if (state_ptr) {
         // TODO: temp
+        delete state_ptr->texture_system;
         event_unregister(EVENT_CODE_DEBUG0, state_ptr, event_on_debug_event);
         // TODO: end temp
 
@@ -139,8 +145,12 @@ b8 renderer_draw_frame(render_packet* packet) {
 
         if (!result) {
             KERROR("renderer_end_frame failed. Application shutting down...");
-            return false;
+            return FALSE;
         }
+    }
+    else{
+        KERROR("renderer_begin_frame failed. Application shutting down");
+        return FALSE;
     }
 
     return TRUE;
