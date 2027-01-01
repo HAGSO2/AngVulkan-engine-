@@ -1,7 +1,7 @@
 #pragma once
 
 #include <defines.h>
-#include <game_types.h>
+#include <core/application.h>
 #include <math/kmath.h>
 
 // b8 game_initialize(game* game_inst);

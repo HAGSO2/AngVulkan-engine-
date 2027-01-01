@@ -1,5 +1,8 @@
+#include <vector>
 #include "core/event.h"
 #include "core/logger.h"
+
+using namespace std;
 
 typedef struct registered_event {
     void* listener;

@@ -38,3 +38,19 @@ typedef struct material {
     material() {};
     material(u32 i, u32 gene, u32 inter) : id{i}, generation{gene}, internal_id{inter} {};
 } material;
+
+#define GEOMETRY_NAME_MAX_LENGTH 256
+
+/**
+ * @brief Represents actual geometry in the world.
+ * Typically (but not always, depending on use) paired with a material.
+ */
+typedef struct geometry {
+    u32 id;
+    u32 internal_id;
+    u32 generation;
+    char name[GEOMETRY_NAME_MAX_LENGTH] = {};
+    material* material;
+    geometry() : id{0}, internal_id{0}, generation{0}, material{nullptr} {};
+    geometry(u32 i, u32 gene, u32 inter) : id{i}, internal_id{inter}, generation{gene}, material{nullptr} {};
+} geometry;

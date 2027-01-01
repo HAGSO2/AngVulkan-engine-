@@ -1,11 +1,20 @@
 #pragma once
 
-#include "renderer/renderer_types.inl"
+#include "defines.h"
+
 #include "resources/resource_types.h"
 #include "containers/hashtable.hpp"
 
 #define DEFAULT_TEXTURE_NAME "default"
-
+/**
+ * @brief A system for managing textures in the application.
+ *
+ * This class provides functionality to load, acquire, and release textures.
+ * It maintains a hashtable for efficient texture lookups and manages reference counts
+ * to ensure proper resource management.
+ *
+ * WARNING: The system cannot be initialized before the renderer
+ */
 class Texture_system {
     typedef struct texture_reference {
         u64 reference_count;
@@ -16,22 +25,28 @@ class Texture_system {
 
     texture* default_texture;
     // Array of registered textures.
-    vector<texture> registered_textures;
+    texture* registered_textures;
 
     // Hashtable for texture lookups.
-    vector<texture_reference> registered_references;
+    texture_reference* registered_references;
     HashTable<texture_reference> table;
 
    public:
     Texture_system(u32 size);
     ~Texture_system();
 
-    b8 system_initialize();
+    /** @brief Initializes the texture system.
+     *
+     *  @return TRUE if successful, FALSE otherwise.
+     *  WARNING: The system cannot be initialized before the renderer
+     *  is initialized, as it relies on the renderer for texture creation and management.
+     */
+    b8 initialize();
 
-    texture* system_acquire(const char* name, b8 auto_release);
-    void system_release(const char* name);
+    texture* acquire(const char* name, b8 auto_release);
+    void release(const char* name);
 
-    texture* system_get_default_texture();
+    texture* get_default_texture();
 
    private:
     b8 create_default_texture();

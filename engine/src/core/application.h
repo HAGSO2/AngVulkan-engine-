@@ -4,14 +4,13 @@
 #include "platform/platform.h"
 #include "core/clock.h"
 #include "core/event.h"
-#include "core/input.h"
 #include "systems/texture_system.h"
+#include "systems/material_system.h"
+#include "systems/geometry_system.h"
 
 #include "config/renderer_options.h"
 
 #include <string>
-
-// struct game;
 
 // Application configuration.
 typedef struct application_config {
@@ -56,6 +55,11 @@ class KAPI Application {
     // input
     // events
     Clock clock;
+    
+    geometry* test_geometry;
+    Geometry_system* geometry_system = nullptr;
+    Material_system* material_system = nullptr;
+    Texture_system* texture_system = nullptr;
 
    public:
     Application(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine);
@@ -71,6 +75,7 @@ class KAPI Application {
     virtual b8 on_key_down(u16 key_code);
     virtual b8 on_key_up(u16 key_code);
     virtual b8 on_resized(u16 width, u16 height);
+    virtual b8 on_debug();
 
    protected:
     // Called at the start of the program

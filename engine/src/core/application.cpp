@@ -1,7 +1,7 @@
 #include "application.h"
-#include "game_types.h"
 
 #include "logger.h"
+#include "input.h"
 
 #include "renderer/renderer_frontend.h"
 
@@ -23,6 +23,7 @@
 b8 application_on_event(u16 code, void* sender, void* listener_inst, event_context context);
 b8 application_on_key(u16 code, void* sender, void* listener_inst, event_context context);
 b8 application_on_resized(u16 code, void* sender, void* listener_inst, event_context context);
+b8 event_on_debug(u16 code, void* sender, void* listener_inst, event_context context);
 
 // void options_initialize(game* game_inst) {
 //     game_inst->app_config.vlk_opt = new vulkan_options();
@@ -34,8 +35,7 @@ b8 application_on_resized(u16 code, void* sender, void* listener_inst, event_con
 // }
 
 Application::Application(i16 start_pos_x, i16 start_pos_y, i16 start_width, i16 start_height, std::string name, std::string engine)
-    : state{FALSE, FALSE, 0, start_width, start_height, 0}, config{start_pos_x, start_pos_y, start_width, start_height, name, engine, nullptr}, clock{Clock()}
-{}
+    : state{FALSE, FALSE, 0, start_width, start_height, 0}, config{start_pos_x, start_pos_y, start_width, start_height, name, engine, nullptr}, texture_system{new Texture_system(640)}, material_system{new Material_system(640)}, geometry_system{new Geometry_system(640)}, clock{Clock()} {}
 
 b8 Application::initialize() {
     // config = application_config(start_pos_x, start_pos_y, start_width, start_height, name, engine);
@@ -56,6 +56,7 @@ b8 Application::initialize() {
     event_register(EVENT_CODE_KEY_PRESSED, this, application_on_key);
     event_register(EVENT_CODE_KEY_RELEASED, this, application_on_key);
     event_register(EVENT_CODE_RESIZED, this, application_on_resized);
+    event_register(EVENT_CODE_DEBUG0, this, event_on_debug);
 
     if (!platform_startup(
             &state.platform,
@@ -75,7 +76,26 @@ b8 Application::initialize() {
         KFATAL("Failed to initialize renderer. Aborting application.");
     }
 
+    texture_system->initialize();
+    material_system->initialize(texture_system);
+    geometry_system->initialize(material_system);
+
+    if (!renderer_set_additional_parameters(texture_system, material_system, geometry_system)) {
+        KFATAL("Failed to set additional parameters for renderer. Aborting application.");
+    }
+
     on_resized(state.width, state.height);
+
+    //TODO: temp
+    //Default geometry for testing purposes
+    test_geometry = geometry_system->system_get_default();
+    // Load up a plane configuration, and load geometry from it.
+    // geometry_config g_config = geometry_system->generate_plane_config(10.0f, 5.0f, 5, 5, 5.0f, 2.0f, "test geometry", "test_material");
+    // test_geometry = geometry_system->acquire_from_config(g_config, true);
+
+    // delete[] g_config.vertices;
+    // delete[] g_config.indices;
+    //TODO: end temp
 
     return TRUE;
 }
@@ -115,7 +135,16 @@ b8 Application::run() {
             // TODO: refactor packet creation
             render_packet packet;
             packet.delta_time = delta;
-            if(!renderer_draw_frame(&packet))  // -> renderer.Draw()
+
+            // TODO: temp
+            geometry_render_data geom_data;
+            geom_data.model = mat4::identity();
+            geom_data.geometry = test_geometry;
+
+            packet.geometry_count = 1;
+            packet.geometries = &geom_data;
+            // TODO: end temporal
+            if (!renderer_draw_frame(&packet))  // -> renderer.Draw()
             {
                 state.is_running = FALSE;
                 break;
@@ -154,6 +183,10 @@ b8 Application::run() {
 
     state.is_running = FALSE;
 
+    delete geometry_system;
+    delete material_system;
+    delete texture_system;
+
     renderer_shutdown();
 
     // Shutdown event system.
@@ -161,6 +194,8 @@ b8 Application::run() {
     event_unregister(EVENT_CODE_KEY_PRESSED, this, application_on_key);
     event_unregister(EVENT_CODE_KEY_RELEASED, this, application_on_key);
     event_unregister(EVENT_CODE_RESIZED, this, application_on_resized);
+    event_unregister(EVENT_CODE_DEBUG0, this, event_on_debug);
+
     event_shutdown();
     input_shutdown();
 
@@ -261,4 +296,36 @@ b8 Application::on_resized(u16 width, u16 height) {
         }
     }
     return FALSE;
+}
+
+b8 event_on_debug(u16 code, void* sender, void* listener_inst, event_context context) {
+    return ((Application*)listener_inst)->on_debug();
+}
+
+b8 Application::on_debug() {
+    const char* names[3] = {
+        "cobblestone",
+        "paving",
+        "paving2"};
+    static i8 choice = 2;
+
+    // Save off the old name.
+    const char* old_name = names[choice];
+
+    choice++;
+    choice %= 3;
+
+    // Acquire the new texture.
+    if (test_geometry) {
+        test_geometry->material->diffuse_map.texture = texture_system->acquire(names[choice], true);
+        if (!test_geometry->material->diffuse_map.texture) {
+            KWARN("event_on_debug_event no texture! using default");
+            test_geometry->material->diffuse_map.texture = texture_system->get_default_texture();
+        }
+
+        // Release the old texture.
+        texture_system->release(old_name);
+    }
+
+    return true;
 }

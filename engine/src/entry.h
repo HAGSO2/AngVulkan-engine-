@@ -4,7 +4,6 @@
 
 #include "core/application.h"
 #include "core/logger.h"
-#include "game_types.h"
 
 // Externally-defined function to create a game.
 extern std::unique_ptr<Application> create_game();

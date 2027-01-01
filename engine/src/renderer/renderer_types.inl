@@ -1,13 +1,11 @@
 #pragma once
 
 #include "defines.h"
-
-#include "core/application.h"
-#include "config/renderer_options.h"
 #include "math/kmath.h"
+
+// #include "core/application.h"
+#include "config/renderer_options.h"
 #include "resources/resource_types.h"
-#include "systems/material_system.h"
-#include "systems/texture_system.h"
 
 typedef enum renderer_backend_type {
     RENDERER_BACKEND_TYPE_VULKAN,
@@ -31,21 +29,15 @@ typedef struct material_uniform_object {
 
 typedef struct geometry_render_data {
     mat4 model;
-    material* material = {};
+    geometry* geometry;
 } geometry_render_data;
-
-class Texture_system;
-class Material_system;
 
 typedef struct renderer_backend {
     struct platform_state* plat_state;
     u64 frame_number;
 
-    Material_system* material_system = nullptr;
-    Texture_system* texture_system = nullptr;
-
     b8 (*initialize)(struct renderer_backend* backend, const char* application_name, const char* engine_name, struct platform_state* plat_state, vulkan_options* opt, u32 w, u32 h);
-
+    b8 (*set_additional_parameters)(struct renderer_backend* backend, void* texture_system, void* material_system, void* geometry_system);
     void (*shutdown)(struct renderer_backend* backend);
 
     void (*resized)(struct renderer_backend* backend, u16 width, u16 height);
@@ -56,16 +48,21 @@ typedef struct renderer_backend {
 
     b8 (*end_frame)(struct renderer_backend* backend, f32 delta_time);
 
-    void (*update_object)(geometry_render_data data);
+    void (*draw_geometry)(geometry_render_data data);
 
     void (*create_texture)(const u8* pixels, struct texture* out_texture);
     void (*destroy_texture)(struct texture* texture);
 
-
     b8 (*create_material)(struct material* material);
     void (*destroy_material)(struct material* material);
+
+    b8 (*create_geometry)(geometry* geometry, u32 vertex_count, const vertex_3d* vertices, u32 index_count, const u32* indices);
+    void (*destroy_geometry)(geometry* geometry);
 } renderer_backend;
 
 typedef struct render_packet {
     f32 delta_time;
+
+    u32 geometry_count;
+    geometry_render_data* geometries;
 } render_packet;

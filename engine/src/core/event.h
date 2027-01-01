@@ -1,8 +1,5 @@
 #pragma once
-#include <vector>
 #include "defines.h"
-
-using namespace std;
 
 typedef struct event_context {
     // 128 bytes

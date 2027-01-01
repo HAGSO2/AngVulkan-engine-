@@ -2,7 +2,6 @@
 
 #include "core/logger.h"
 #include "core/Astring.h"
-#include "core/kmemory.h"
 
 #include "renderer/renderer_frontend.h"
 
@@ -10,7 +9,8 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "vendor/stb_image.h"
 
-Texture_system::Texture_system(u32 size) : max_texture_count{size}, default_texture{nullptr}, registered_references(size, {0}), table(registered_references.data(), size) {
+Texture_system::Texture_system(u32 size)
+    : max_texture_count{size}, default_texture{nullptr}, registered_references(new texture_reference[size]()), registered_textures(new texture[size]()), table(registered_references, size) {
     // Fill the hashtable with invalid references to use as a default.
     texture_reference invalid_ref;
     invalid_ref.auto_release = false;
@@ -20,8 +20,10 @@ Texture_system::Texture_system(u32 size) : max_texture_count{size}, default_text
     table.fill(invalid_ref);
 }
 
-b8 Texture_system::system_initialize() {
-    registered_textures = vector<texture>(max_texture_count, texture(INVALID_ID, INVALID_ID));
+b8 Texture_system::initialize() {
+    for (u32 i = 0; i < max_texture_count; ++i) {
+        registered_textures[i] = texture(INVALID_ID, INVALID_ID);
+    }
 
     if (!create_default_texture()) {
         KFATAL("Failed to create default material. Application cannot continue.");
@@ -39,8 +41,10 @@ Texture_system::~Texture_system() {
         }
     }
 
-    registered_textures.clear();
-    registered_references.clear();
+    delete[] registered_textures;
+    delete[] registered_references;
+    registered_textures = nullptr;
+    registered_references = nullptr;
 
     if (default_texture != nullptr) {
         destroy_texture(default_texture);
@@ -48,9 +52,9 @@ Texture_system::~Texture_system() {
     }
 }
 
-texture* Texture_system::system_acquire(const char* name, b8 auto_release) {
+texture* Texture_system::acquire(const char* name, b8 auto_release) {
     if (strings_equali(name, DEFAULT_TEXTURE_NAME)) {
-        KWARN("texture_system_acquire called for default texture. Use texture_system_get_default_texture for texture 'default'.");
+        KWARN("texture_acquire called for default texture. Use texture_get_default_texture for texture 'default'.");
         return default_texture;
     }
 
@@ -71,7 +75,7 @@ texture* Texture_system::system_acquire(const char* name, b8 auto_release) {
 
         // Make sure an empty slot was actually found.
         if (ref.handle == INVALID_ID) {
-            KFATAL("texture_system_acquire - Texture system cannot hold anymore textures. Adjust configuration to allow more.");
+            KFATAL("texture_acquire - Texture system cannot hold anymore textures. Adjust configuration to allow more.");
             return 0;
         }
 
@@ -93,7 +97,7 @@ texture* Texture_system::system_acquire(const char* name, b8 auto_release) {
     return &registered_textures[ref.handle];
 }
 
-void Texture_system::system_release(const char* name) {
+void Texture_system::release(const char* name) {
     // Ignore release requests for the default texture.
     if (strings_equali(name, DEFAULT_TEXTURE_NAME)) {
         return;
@@ -128,7 +132,10 @@ void Texture_system::system_release(const char* name) {
     table.set(name_copy, ref);
 }
 
-texture* Texture_system::system_get_default_texture() {
+texture* Texture_system::get_default_texture() {
+    if (default_texture == nullptr) {
+        KWARN("texture_get_default_texture called before system was initialized. Returning nullptr.");
+    }
     return default_texture;
 }
 
@@ -168,7 +175,7 @@ b8 Texture_system::create_default_texture() {
     default_texture->has_transparency = false;
     default_texture->generation = INVALID_ID;
     renderer_create_texture(pixels, default_texture);
-    
+
     // Manually set the texture generation to invalid since this is a default texture.
     default_texture->generation = INVALID_ID;
 

@@ -4,6 +4,10 @@
 #include "core/asserts.h"
 #include "renderer/renderer_types.inl"
 
+#include "systems/texture_system.h"
+#include "systems/material_system.h"
+#include "systems/geometry_system.h"
+
 #include <vulkan/vulkan.h>
 #include <vector>
 using namespace std;
@@ -158,7 +162,25 @@ typedef struct vulkan_material_shader_instance_state {
 } vulkan_material_shader_instance_state;
 
 // Max number of objects
-#define VULKAN_MATERIAL_MAX_OBJECT_COUNT 1024
+#define VULKAN_MATERIAL_MAX_COUNT 1024
+
+// Max number of simultaneously uploaded geometries
+// TODO: make configurable
+#define VULKAN_MAX_GEOMETRY_COUNT 4096
+
+/**
+ * @brief Internal buffer data for geometry.
+ */
+typedef struct vulkan_geometry_data {
+    u32 id;
+    u32 generation;
+    u32 vertex_count;
+    u32 vertex_size;
+    u32 vertex_buffer_offset;
+    u32 index_count;
+    u32 index_size;
+    u32 index_buffer_offset;
+} vulkan_geometry_data;
 
 typedef struct vulkan_material_shader {
     // vertex, fragment
@@ -187,11 +209,7 @@ typedef struct vulkan_material_shader {
     texture_use sampler_uses[VULKAN_MATERIAL_SHADER_SAMPLER_COUNT];
 
     // TODO: make dynamic
-    vulkan_material_shader_instance_state instance_states[VULKAN_MATERIAL_MAX_OBJECT_COUNT];
-
-    // Pointers to default textures.
-    //texture* default_diffuse;
-    Texture_system* texture_system;
+    vulkan_material_shader_instance_state instance_states[VULKAN_MATERIAL_MAX_COUNT];
 
     vulkan_pipeline pipeline;
 
@@ -260,6 +278,12 @@ typedef struct vulkan_context {
     vulkan_fence vertex_fence;
     u64 geometry_index_offset;
     vulkan_fence index_fence;
+
+    vulkan_geometry_data geometries[VULKAN_MAX_GEOMETRY_COUNT];
+
+    Texture_system* texture_system;
+    Material_system* material_system;
+    Geometry_system* geometry_system;
 
     i32 (*find_memory_index)(u32 type_filter, u32 property_flags);
 

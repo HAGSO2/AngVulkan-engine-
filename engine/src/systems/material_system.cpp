@@ -1,19 +1,17 @@
-#include "systems/material_system.h"
-
 #include "material_system.h"
 
 #include "core/logger.h"
 #include "core/Astring.h"
 
-#include "math/kmath.h"
-#include "renderer/renderer_frontend.h"
 #include "systems/texture_system.h"
+#include "renderer/renderer_frontend.h"
 
 // TODO: temp: resource system
 #include "platform/filesystem.h"
 // end temp
 
-Material_system::Material_system(Texture_system* ts, u32 size) : texture_system{ts}, max_material_count{size}, default_material{nullptr}, registered_references(size, {0}), table(registered_references.data(), size) {
+Material_system::Material_system(u32 size)
+    : texture_system{nullptr}, max_material_count{size}, default_material{nullptr}, registered_references(new material_reference[size]()), registered_materials{new material[max_material_count]()}, table(registered_references, size) {
     // Fill the hashtable with invalid references to use as a default.
     material_reference invalid_ref;
     invalid_ref.auto_release = false;
@@ -29,17 +27,23 @@ Material_system::~Material_system() {
         }
     }
 
-    registered_materials.clear();
-    registered_references.clear();
+    delete[] registered_materials;
+    delete[] registered_references;
+    registered_materials = nullptr;
+    registered_references = nullptr;
 
     if (default_material != nullptr) {
         destroy_material(default_material);
         delete default_material;
     }
+    texture_system = nullptr;
 }
 
-b8 Material_system::system_initialize() {
-    registered_materials = vector<material>(max_material_count, material(INVALID_ID, INVALID_ID, INVALID_ID));
+b8 Material_system::initialize(void* ts) {
+    texture_system = ts;
+    for (u32 i = 0; i < max_material_count; ++i) {
+        registered_materials[i] = material(INVALID_ID, INVALID_ID, INVALID_ID);
+    }
 
     if (!create_default_material()) {
         KFATAL("Failed to create default material. Application cannot continue.");
@@ -49,7 +53,7 @@ b8 Material_system::system_initialize() {
     return TRUE;
 }
 
-material* Material_system::system_acquire(const char* name) {
+material* Material_system::acquire(const char* name) {
     // Return default material.
     if (strings_equali(name, DEFAULT_MATERIAL_NAME)) {
         return default_material;
@@ -70,10 +74,10 @@ material* Material_system::system_acquire(const char* name) {
     }
 
     // Now acquire from loaded config.
-    return system_acquire_from_config(config);
+    return acquire_from_config(config);
 }
 
-material* Material_system::system_acquire_from_config(material_config config) {
+material* Material_system::acquire_from_config(material_config config) {
     // Return default material.
     if (strings_equali(config.name, DEFAULT_MATERIAL_NAME)) {
         return default_material;
@@ -98,7 +102,7 @@ material* Material_system::system_acquire_from_config(material_config config) {
 
         // Make sure an empty slot was actually found.
         if (ref.handle == INVALID_ID) {
-            KFATAL("material_system_acquire - Material system cannot hold anymore materials. Adjust configuration to allow more.");
+            KFATAL("material_acquire - Material system cannot hold anymore materials. Adjust configuration to allow more.");
             return 0;
         }
 
@@ -126,7 +130,7 @@ material* Material_system::system_acquire_from_config(material_config config) {
     return &registered_materials[ref.handle];
 }
 
-void Material_system::system_release(const char* name) {
+void Material_system::release(const char* name) {
     // Ignore release requests for the default material.
     if (strings_equali(name, DEFAULT_MATERIAL_NAME)) {
         return;
@@ -157,6 +161,13 @@ void Material_system::system_release(const char* name) {
     table.set(name, ref);
 }
 
+material* Material_system::get_default_material() {
+    if (default_material == nullptr) {
+        KWARN("material_get_default_material called before system was initialized. Returning nullptr.");
+    }
+    return default_material;
+}
+
 b8 Material_system::create_default_material() {
     default_material = new material();
     default_material->id = INVALID_ID;
@@ -164,8 +175,8 @@ b8 Material_system::create_default_material() {
     string_ncopy(default_material->name, DEFAULT_MATERIAL_NAME, MATERIAL_NAME_MAX_LENGTH);
     default_material->diffuse_colour = vec4::one();  // white
     default_material->diffuse_map.use = TEXTURE_USE_MAP_DIFFUSE;
-    //TODO: Think of a way of doing this
-    default_material->diffuse_map.texture = texture_system->system_get_default_texture();
+    // TODO: Think of a way of doing this
+    default_material->diffuse_map.texture = ((Texture_system*)texture_system)->get_default_texture();
 
     if (!renderer_create_material(default_material)) {
         KFATAL("Failed to acquire renderer resources for default texture. Application cannot continue.");
@@ -176,7 +187,6 @@ b8 Material_system::create_default_material() {
 }
 
 b8 Material_system::load_material(material_config config, material* m) {
-
     // name
     string_ncopy(m->name, config.name, MATERIAL_NAME_MAX_LENGTH);
 
@@ -186,10 +196,10 @@ b8 Material_system::load_material(material_config config, material* m) {
     // Diffuse map
     if (string_length(config.diffuse_map_name) > 0) {
         m->diffuse_map.use = TEXTURE_USE_MAP_DIFFUSE;
-        m->diffuse_map.texture = texture_system->system_acquire(config.diffuse_map_name, true);
+        m->diffuse_map.texture = ((Texture_system*)texture_system)->acquire(config.diffuse_map_name, true);
         if (!m->diffuse_map.texture) {
             KWARN("Unable to load texture '%s' for material '%s', using default.", config.diffuse_map_name, m->name);
-            m->diffuse_map.texture = texture_system->system_get_default_texture();
+            m->diffuse_map.texture = ((Texture_system*)texture_system)->get_default_texture();
         }
     } else {
         // NOTE: Only set for clarity, as call to kzero_memory above does this already.
@@ -213,7 +223,7 @@ void Material_system::destroy_material(material* m) {
 
     // Release texture references.
     if (m->diffuse_map.texture) {
-        texture_system->system_release(m->diffuse_map.texture->name);
+        ((Texture_system*)texture_system)->release(m->diffuse_map.texture->name);
     }
 
     // Release renderer resources.

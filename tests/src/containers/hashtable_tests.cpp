@@ -31,7 +31,7 @@ u8 hashtable_should_create_and_destroy() {
     piedra.reference_count++;
     expect_should_not_be(piedra.reference_count, materiales.get("piedra").reference_count);
 
-    Material* madera = materiales.get_memory("madera");
+    Material* madera = materiales.get_ptr("madera");
     madera->reference_count++;
     expect_should_be(madera->reference_count++, materiales.get("madera").reference_count);
 
