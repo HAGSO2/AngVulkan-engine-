@@ -45,7 +45,7 @@ $\color{red}{\text{Temporal definition made by the engine, DANGER!}}$
 7. Create renderpass - `vulkan_renderpass_create(...)` -> `context.main_renderpass`
 8. Create command buffers
 9. Sync objects
-10. Create shaders - `vulkan_material_shader_create(...)` -> `context.object_shader`
+10. Create shaders - `vulkan_material_shader_create(...)` -> `context.material_shader`
     * Create pipeline
     
 $\color{red}{\text{Temporal definition made by the engine, DANGER!}}$
@@ -98,9 +98,9 @@ $\color{red}{\text{Temporal definition made by the engine, DANGER!}}$
 
 ## Update globar state
 @ `vulkan_backend.cpp` : `vulkan_renderer_update_global_state(...)`
-1. **Object shader use** - `vulkan_material_shader_use(...)` -> `context.object_shader`
+1. **Object shader use** - `vulkan_material_shader_use(...)` -> `context.material_shader`
 2. Set shader projection and view
-3. **Object shader update** - `vulkan_material_shader_update_global_state(...)` -> `context.object_shader`
+3. **Object shader update** - `vulkan_material_shader_update_global_state(...)` -> `context.material_shader`
 
 ### Object shader use
 @ `vulkan_material_shader.cpp` : `vulkan_material_shader_use(...)`

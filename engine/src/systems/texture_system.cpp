@@ -10,7 +10,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "vendor/stb_image.h"
 
-Texture_system::Texture_system(u32 size) : max_texture_count{size}, default_texture{new texture()}, registered_references(size, {0}), table(registered_references.data(), size) {
+Texture_system::Texture_system(u32 size) : max_texture_count{size}, default_texture{nullptr}, registered_references(size, {0}), table(registered_references.data(), size) {
     // Fill the hashtable with invalid references to use as a default.
     texture_reference invalid_ref;
     invalid_ref.auto_release = false;
@@ -23,57 +23,29 @@ Texture_system::Texture_system(u32 size) : max_texture_count{size}, default_text
 b8 Texture_system::system_initialize() {
     registered_textures = vector<texture>(max_texture_count, texture(INVALID_ID, INVALID_ID));
 
-    return create_default_texture();
+    if (!create_default_texture()) {
+        KFATAL("Failed to create default material. Application cannot continue.");
+        return FALSE;
+    }
+
+    return TRUE;
 }
 
 Texture_system::~Texture_system() {
     for (int i = 0; i < max_texture_count; ++i) {
         texture* t = &registered_textures[i];
         if (t->generation != INVALID_ID) {
-            renderer_destroy_texture(t);
+            destroy_texture(t);
         }
     }
+
+    registered_textures.clear();
     registered_references.clear();
 
-    if (default_texture != nullptr)
-        renderer_destroy_texture(default_texture);
-
-    delete default_texture;
-}
-
-b8 Texture_system::create_default_texture() {
-    // NOTE: Create default texture, a 256x256 blue/white checkerboard pattern.
-    // This is done in code to eliminate asset dependencies.
-    KTRACE("Creating default texture...");
-    const u32 tex_dimension = 256;
-    const u32 channels = 4;
-    const u32 pixel_count = tex_dimension * tex_dimension;
-    u8 pixels[pixel_count * channels] = {};
-    std::fill_n(pixels, sizeof(u8) * pixel_count * channels, 255);
-
-    // Each pixel.
-    for (u64 row = 0; row < tex_dimension; ++row) {
-        for (u64 col = 0; col < tex_dimension; ++col) {
-            u64 index = (row * tex_dimension) + col;
-            u64 index_bpp = index * channels;
-            if (row % 2) {
-                if (col % 2) {
-                    pixels[index_bpp + 0] = 0;
-                    pixels[index_bpp + 1] = 0;
-                }
-            } else {
-                if (!(col % 2)) {
-                    pixels[index_bpp + 0] = 0;
-                    pixels[index_bpp + 1] = 0;
-                }
-            }
-        }
+    if (default_texture != nullptr) {
+        destroy_texture(default_texture);
+        delete default_texture;
     }
-    renderer_create_texture(DEFAULT_TEXTURE_NAME, tex_dimension, tex_dimension, channels, pixels, false, default_texture);
-    // Manually set the texture generation to invalid since this is a default texture.
-    default_texture->generation = INVALID_ID;
-
-    return TRUE;
 }
 
 texture* Texture_system::system_acquire(const char* name, b8 auto_release) {
@@ -118,7 +90,6 @@ texture* Texture_system::system_acquire(const char* name, b8 auto_release) {
 
     // Update the entry.
     table.set(name, ref);
-    KDEBUG("Texture aquired pointer: %p", &registered_textures[ref.handle]);
     return &registered_textures[ref.handle];
 }
 
@@ -133,28 +104,75 @@ void Texture_system::system_release(const char* name) {
         return;
     }
     ref.reference_count--;
+
+    // Take a copy of the name since it will be wiped out by destroy,
+    // (as passed in name is generally a pointer to the actual texture's name).
+    char name_copy[TEXTURE_NAME_MAX_LENGTH];
+    string_ncopy(name_copy, name, TEXTURE_NAME_MAX_LENGTH);
+
     if (ref.reference_count == 0 && ref.auto_release) {
         texture* t = &registered_textures[ref.handle];
 
         // Release texture.
-        renderer_destroy_texture(t);
-
-        *t = texture(INVALID_ID, INVALID_ID);
+        destroy_texture(t);
 
         // Reset the reference.
         ref.handle = INVALID_ID;
         ref.auto_release = false;
-        KTRACE("Released texture '%s'., Texture unloaded because reference count=0 and auto_release=true.", name);
+        KTRACE("Released texture '%s'., Texture unloaded because reference count=0 and auto_release=true.", name_copy);
     } else {
-        KTRACE("Released texture '%s', now has a reference count of '%i' (auto_release=%s).", name, ref.reference_count, ref.auto_release ? "true" : "false");
+        KTRACE("Released texture '%s', now has a reference count of '%i' (auto_release=%s).", name_copy, ref.reference_count, ref.auto_release ? "true" : "false");
     }
 
     // Update the entry.
-    table.set(name, ref);
+    table.set(name_copy, ref);
 }
 
 texture* Texture_system::system_get_default_texture() {
     return default_texture;
+}
+
+b8 Texture_system::create_default_texture() {
+    // NOTE: Create default texture, a 256x256 blue/white checkerboard pattern.
+    // This is done in code to eliminate asset dependencies.
+    KTRACE("Creating default texture...");
+    const u32 tex_dimension = 256;
+    const u32 channels = 4;
+    const u32 pixel_count = tex_dimension * tex_dimension;
+    u8 pixels[pixel_count * channels] = {};
+    std::fill_n(pixels, sizeof(u8) * pixel_count * channels, 255);
+
+    // Each pixel.
+    for (u64 row = 0; row < tex_dimension; ++row) {
+        for (u64 col = 0; col < tex_dimension; ++col) {
+            u64 index = (row * tex_dimension) + col;
+            u64 index_bpp = index * channels;
+            if (row % 2) {
+                if (col % 2) {
+                    pixels[index_bpp + 0] = 0;
+                    pixels[index_bpp + 1] = 0;
+                }
+            } else {
+                if (!(col % 2)) {
+                    pixels[index_bpp + 0] = 0;
+                    pixels[index_bpp + 1] = 0;
+                }
+            }
+        }
+    }
+    default_texture = new texture();
+    string_ncopy(default_texture->name, DEFAULT_TEXTURE_NAME, TEXTURE_NAME_MAX_LENGTH);
+    default_texture->width = tex_dimension;
+    default_texture->height = tex_dimension;
+    default_texture->channel_count = channels;
+    default_texture->has_transparency = false;
+    default_texture->generation = INVALID_ID;
+    renderer_create_texture(pixels, default_texture);
+    
+    // Manually set the texture generation to invalid since this is a default texture.
+    default_texture->generation = INVALID_ID;
+
+    return TRUE;
 }
 
 b8 Texture_system::load_texture(const char* texture_name, texture* t) {
@@ -197,19 +215,20 @@ b8 Texture_system::load_texture(const char* texture_name, texture* t) {
             }
         }
 
-        // if (stbi_failure_reason()) {
-        //     KWARN("load_texture() failed to load file '%s': %s", full_file_path, stbi_failure_reason());
-        // }
+        if (stbi_failure_reason()) {
+            KWARN("load_texture() failed to load file '%s': %s", full_file_path, stbi_failure_reason());
+            // Clear the error so the next load doesn't fail.
+            stbi__err(0, 0);
+            return FALSE;
+        }
+
+        // Take a copy of the name.
+        string_ncopy(temp_texture.name, texture_name, TEXTURE_NAME_MAX_LENGTH);
+        temp_texture.generation = INVALID_ID;
+        temp_texture.has_transparency = has_transparency;
 
         // Acquire internal texture resources and upload to GPU.
-        renderer_create_texture(
-            texture_name,
-            temp_texture.width,
-            temp_texture.height,
-            temp_texture.channel_count,
-            data,
-            has_transparency,
-            &temp_texture);
+        renderer_create_texture(data, &temp_texture);
 
         /*// Take a copy of the old texture.
         texture old = *t;
@@ -230,7 +249,14 @@ b8 Texture_system::load_texture(const char* texture_name, texture* t) {
     } else {
         if (stbi_failure_reason()) {
             KWARN("load_texture() failed to load file '%s': %s", full_file_path, stbi_failure_reason());
+            // Clear the error so the next load doesn't fail.
+            stbi__err(0, 0);
         }
         return FALSE;
     }
+}
+
+void Texture_system::destroy_texture(texture* t) {
+    renderer_destroy_texture(t);
+    *t = texture(INVALID_ID, INVALID_ID);
 }

@@ -22,9 +22,11 @@ typedef struct renderer_system_state {
     texture default_texture;
 
     // TODO: temporary
-    texture* test_diffuse = nullptr;
-    // TODO: end temporary
+    material* test_material = nullptr;
+
     Texture_system* texture_system = nullptr;
+    Material_system* material_system = nullptr;
+    // TODO: end temporary
 } renderer_system_state;
 
 // Backend render context.
@@ -43,8 +45,11 @@ b8 event_on_debug_event(u16 code, void* sender, void* listener_inst, event_conte
     choice %= 3;
 
     // Acquire the new texture.
-    state_ptr->test_diffuse = state_ptr->texture_system->system_acquire(names[choice], true);
-    KDEBUG("Texture difuse pointer: %p",state_ptr->test_diffuse);
+    state_ptr->test_material->diffuse_map.texture = state_ptr->texture_system->system_acquire(names[choice], true);
+    if (!state_ptr->test_material->diffuse_map.texture) {
+        KWARN("event_on_debug_event no texture! using default");
+        state_ptr->test_material->diffuse_map.texture = state_ptr->texture_system->system_get_default_texture();
+    }
 
     // Release the old texture.
     state_ptr->texture_system->system_release(old_name);
@@ -56,6 +61,7 @@ b8 event_on_debug_event(u16 code, void* sender, void* listener_inst, event_conte
 b8 renderer_initialize(const char* application_name, const char* engine_name, struct platform_state* plat_state, vulkan_options* opt, u32 w, u32 h) {
     state_ptr = new renderer_system_state{0};
     state_ptr->texture_system = new Texture_system(640);
+    state_ptr->material_system = new Material_system(state_ptr->texture_system, 640);
     state_ptr->backend.texture_system = state_ptr->texture_system;
 
     // TODO: temp
@@ -80,8 +86,15 @@ b8 renderer_initialize(const char* application_name, const char* engine_name, st
     state_ptr->view = mat4::translation((vec3){0, 0, -30.0f});
     state_ptr->view = state_ptr->view.inverse();
 
-    if (!state_ptr->texture_system->system_initialize())
+    if (!state_ptr->texture_system->system_initialize()) {
         KWARN("Texture system initialization failed!");
+        return FALSE;
+    }
+
+    if (!state_ptr->material_system->system_initialize()) {
+        KWARN("Material system initialization failed!");
+        return FALSE;
+    }
 
     return TRUE;
 }
@@ -89,6 +102,7 @@ b8 renderer_initialize(const char* application_name, const char* engine_name, st
 void renderer_shutdown() {
     if (state_ptr) {
         // TODO: temp
+        delete state_ptr->material_system;
         delete state_ptr->texture_system;
         event_unregister(EVENT_CODE_DEBUG0, state_ptr, event_on_debug_event);
         // TODO: end temp
@@ -130,14 +144,25 @@ b8 renderer_draw_frame(render_packet* packet) {
 
         mat4 model = mat4::translation((vec3){0, 0, 0});
         geometry_render_data data = {};
-        data.object_id = 0;  // TODO: actual object id
         data.model = model;
         // TODO: temporary.
         // Grab the default if does not exist.
-        if (!state_ptr->test_diffuse) {
-            state_ptr->test_diffuse = state_ptr->texture_system->system_get_default_texture();
+        // Create a default material if does not exist.
+        if (!state_ptr->test_material) {
+            // Automatic config
+            state_ptr->test_material = state_ptr->material_system->system_acquire("test_material");
+            if (!state_ptr->test_material) {
+                KWARN("Automatic material load failed, falling back to manual default material.");
+                // Manual config
+                material_config config;
+                string_ncopy(config.name, "test_material", MATERIAL_NAME_MAX_LENGTH);
+                config.auto_release = false;
+                config.diffuse_colour = vec4::one();  // white
+                string_ncopy(config.diffuse_map_name, DEFAULT_TEXTURE_NAME, TEXTURE_NAME_MAX_LENGTH);
+                state_ptr->test_material = state_ptr->material_system->system_acquire_from_config(config);
+            }
         }
-        data.textures[0] = state_ptr->test_diffuse;
+        data.material = state_ptr->test_material;
         state_ptr->backend.update_object(data);
 
         // End the frame. If this fails, it is likely unrecoverable.
@@ -147,8 +172,7 @@ b8 renderer_draw_frame(render_packet* packet) {
             KERROR("renderer_end_frame failed. Application shutting down...");
             return FALSE;
         }
-    }
-    else{
+    } else {
         KERROR("renderer_begin_frame failed. Application shutting down");
         return FALSE;
     }
@@ -160,10 +184,18 @@ void renderer_set_view(mat4 view) {
     state_ptr->view = view;
 }
 
-void renderer_create_texture(const char* name, i32 width, i32 height, i32 channel_count, const u8* pixels, b8 has_transparency, struct texture* out_texture) {
-    state_ptr->backend.create_texture(name, width, height, channel_count, pixels, has_transparency, out_texture);
+void renderer_create_texture(const u8* pixels, struct texture* out_texture) {
+    state_ptr->backend.create_texture(pixels, out_texture);
 }
 
 void renderer_destroy_texture(struct texture* texture) {
     state_ptr->backend.destroy_texture(texture);
+}
+
+b8 renderer_create_material(struct material* material) {
+    return state_ptr->backend.create_material(material);
+}
+
+void renderer_destroy_material(struct material* material) {
+    state_ptr->backend.destroy_material(material);
 }
