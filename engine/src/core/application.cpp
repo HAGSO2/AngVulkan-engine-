@@ -88,7 +88,7 @@ b8 Application::initialize() {
 
     //TODO: temp
     //Default geometry for testing purposes
-    test_geometry = geometry_system->system_get_default();
+    test_geometry = geometry_system->get_default();
     // Load up a plane configuration, and load geometry from it.
     // geometry_config g_config = geometry_system->generate_plane_config(10.0f, 5.0f, 5, 5, 5.0f, 2.0f, "test geometry", "test_material");
     // test_geometry = geometry_system->acquire_from_config(g_config, true);
